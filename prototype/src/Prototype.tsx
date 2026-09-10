@@ -40,7 +40,7 @@ type MainTab = "home" | "trips" | "wall" | "profile";
 type Page = MainTab | "import" | "review" | "detail" | "tripBook";
 type Locale = "zh" | "en";
 type ThemeSetting = "system" | "light" | "dark";
-type CategoryId = "movie" | "travel" | "exhibition" | "food" | "shopping" | "other";
+type CategoryId = "movie" | "flight" | "train" | "travel" | "exhibition" | "food" | "shopping" | "other";
 type TravelSubtype = "flight" | "train" | "unknown";
 type MediaRole = "ticket" | "memory-photo" | "poster" | "trip-cover";
 
@@ -203,6 +203,7 @@ type LibraryState = {
   trips: TripBook[];
   tripItems: TripItem[];
   migrated: number;
+  customTags: string[];
 };
 
 const LEGACY_KEY = "stub-demo-user-entries-v1";
@@ -212,7 +213,7 @@ const MIGRATION_KEY = "migration.stub-v1.complete";
 const THEME_KEY = "stub-demo-theme-v2";
 const LOCALE_KEY = "stub-demo-locale-v2";
 
-const categoryIds: CategoryId[] = ["movie", "travel", "exhibition", "food", "shopping", "other"];
+const categoryIds: CategoryId[] = ["movie", "flight", "train", "food", "exhibition", "shopping", "other", "travel"];
 const movieFormats = ["imax", "dolby-cinema", "cinity", "4dx"];
 const suggestedTags = [
   { id: "tag.premiere", zh: "首映", en: "Premiere" },
@@ -630,7 +631,10 @@ async function loadLibrary(): Promise<LibraryState> {
     getAllFromStore<TripBook>(db, "trips"),
     getAllFromStore<TripItem>(db, "tripItems"),
   ]);
-  return { db, records, media, trips, tripItems, migrated };
+  const settings = await getAllFromStore<{ key: string; value?: unknown }>(db, "settings");
+  const savedTags = settings.find((setting) => setting.key === "custom-tags-v1")?.value;
+  const customTags = Array.isArray(savedTags) ? savedTags.filter((tag): tag is string => typeof tag === "string" && tag.startsWith("custom:")) : [];
+  return { db, records, media, trips, tripItems, migrated, customTags };
 }
 
 async function saveRecordBundle(
@@ -640,11 +644,14 @@ async function saveRecordBundle(
   tripItem?: TripItem,
   removedMediaIds: string[] = [],
   removedTripItemIds: string[] = [],
+  savedCustomTags?: string[],
 ) {
   const stores = tripItem || removedTripItemIds.length ? ["records", "media", "tripItems"] : ["records", "media"];
+  if (savedCustomTags) stores.push("settings");
   const transaction = db.transaction(stores, "readwrite");
   const done = transactionDone(transaction);
   transaction.objectStore("records").put(record);
+  if (savedCustomTags) transaction.objectStore("settings").put({ key: "custom-tags-v1", value: savedCustomTags });
   media.forEach((asset) => transaction.objectStore("media").put(asset));
   removedMediaIds.forEach((id) => transaction.objectStore("media").delete(id));
   if (tripItem) transaction.objectStore("tripItems").put(tripItem);
@@ -734,11 +741,13 @@ function formatDate(date: string, locale: Locale) {
 
 function categoryLabel(category: CategoryId, locale: Locale) {
   const labels: Record<CategoryId, [string, string]> = {
-    movie: ["电影", "Movie"],
-    travel: ["旅行", "Travel"],
-    exhibition: ["展览", "Exhibition"],
-    food: ["餐饮", "Food"],
-    shopping: ["购物", "Shopping"],
+    movie: ["电影票", "Movie ticket"],
+    flight: ["登机牌", "Boarding pass"],
+    train: ["车票", "Train ticket"],
+    travel: ["待确认交通票", "Unsorted transport"],
+    exhibition: ["门票", "Admission ticket"],
+    food: ["餐饮小票", "Dining receipt"],
+    shopping: ["购物小票", "Shopping receipt"],
     other: ["其他", "Other"],
   };
   return labels[category][locale === "zh" ? 0 : 1];
@@ -769,9 +778,23 @@ function trainClassLabel(value: string, locale: Locale) {
 }
 
 function tagLabel(tag: string, locale: Locale) {
+  if (tag.startsWith("format:")) return movieFormatLabel(tag.slice(7));
   const systemTag = suggestedTags.find((item) => item.id === tag);
   if (systemTag) return locale === "zh" ? systemTag.zh : systemTag.en;
   return tag.startsWith("custom:") ? tag.slice("custom:".length) : tag;
+}
+
+function normalizeRecord(record: StubRecord): StubRecord {
+  const category = record.category === "travel"
+    ? record.subtype === "flight" || record.details.kind === "flight" ? "flight"
+      : record.subtype === "train" || record.details.kind === "train" ? "train" : "travel"
+    : record.category;
+  const formats = record.details.kind === "movie" ? record.details.formatIds.map((id) => `format:${id}`) : [];
+  return { ...record, category, subtype: category === "flight" || category === "train" ? category : record.subtype, tags: [...new Set([...record.tags, ...formats])] };
+}
+
+function normalizedTagName(value: string) {
+  return value.normalize("NFKC").trim().replace(/^#+/, "").trim().replace(/\s+/g, " ");
 }
 
 function recordTitle(record: StubRecord, locale: Locale) {
@@ -812,54 +835,6 @@ function periodKeyFor(dateStr: string, period: ReviewPeriod): string {
   const date = parseLocalDay(dateStr);
   if (period === "week") return toDayKey(startOfWeek(date));
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function computeStreak(records: StubRecord[]): number {
-  const days = new Set(records.map((record) => record.occurredOn));
-  if (days.size === 0) return 0;
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  if (!days.has(toDayKey(cursor))) cursor.setDate(cursor.getDate() - 1); // 今天还没记，不打断连胜
-  let streak = 0;
-  while (days.has(toDayKey(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
-}
-
-function currentPeriodStart(period: ReviewPeriod): Date {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  if (period === "day") return now;
-  if (period === "week") return startOfWeek(now);
-  return new Date(now.getFullYear(), now.getMonth(), 1);
-}
-
-function countBetween(records: StubRecord[], start: Date, end: Date): number {
-  return records.reduce((total, record) => {
-    const day = parseLocalDay(record.occurredOn);
-    return day >= start && day < end ? total + 1 : total;
-  }, 0);
-}
-
-function periodStats(records: StubRecord[], period: ReviewPeriod): { current: number; previous: number; delta: number } {
-  const start = currentPeriodStart(period);
-  const end = new Date(start);
-  const prevStart = new Date(start);
-  if (period === "day") {
-    end.setDate(end.getDate() + 1);
-    prevStart.setDate(prevStart.getDate() - 1);
-  } else if (period === "week") {
-    end.setDate(end.getDate() + 7);
-    prevStart.setDate(prevStart.getDate() - 7);
-  } else {
-    end.setMonth(end.getMonth() + 1);
-    prevStart.setMonth(prevStart.getMonth() - 1);
-  }
-  const current = countBetween(records, start, end);
-  const previous = countBetween(records, prevStart, start);
-  return { current, previous, delta: current - previous };
 }
 
 type ReviewGroup = { key: string; label: string; records: StubRecord[] };
@@ -930,27 +905,27 @@ function FlightCard({ details, locale }: { details: FlightDetails; locale: Local
         {airlineLogo ? <img className="airline-logo" src={airlineLogo} alt={`${details.airline || airlineMark} logo`} draggable={false} /> : <span className="airline-mark" aria-label={`${details.airline} airline code`}>{airlineMark}</span>}
         <div>
           <p>{details.airline || (locale === "zh" ? "航空公司" : "Airline")}</p>
-          <strong>{details.flightNumber || "FL 000"}</strong>
+          <strong>{details.flightNumber || "—"}</strong>
         </div>
         <span className="flight-status">{locale === "zh" ? "行程存根" : "TRIP STUB"}</span>
       </div>
       <div className="flight-route">
         <div>
-          <strong>{details.departure || "SHA"}</strong>
-          <span>{details.departureTime || "08:25"}</span>
+          <strong>{details.departure || "—"}</strong>
+          <span>{details.departureTime || "—"}</span>
         </div>
         <div className="flight-line" aria-hidden="true">
           <PaperPlaneIcon width={20} height={20} />
         </div>
         <div>
-          <strong>{details.arrival || "CTS"}</strong>
-          <span>{details.arrivalTime || "13:05"}</span>
+          <strong>{details.arrival || "—"}</strong>
+          <span>{details.arrivalTime || "—"}</span>
         </div>
       </div>
       <div className="flight-meta">
-        <span><small>{locale === "zh" ? "机型" : "AIRCRAFT"}</small>{details.aircraft || "A320neo"}</span>
+        <span><small>{locale === "zh" ? "机型" : "AIRCRAFT"}</small>{details.aircraft || "—"}</span>
         <span><small>{locale === "zh" ? "舱位" : "CABIN"}</small>{cabinLabel(details.cabin, locale)}</span>
-        <span><small>{locale === "zh" ? "座位" : "SEAT"}</small>{details.seat || "12A"}</span>
+        <span><small>{locale === "zh" ? "座位" : "SEAT"}</small>{details.seat || "—"}</span>
       </div>
       <p className="flight-disclaimer">{locale === "zh" ? "基于你填写的信息生成 · 非实时航班状态" : "Generated from your details · Not live flight status"}</p>
     </section>
@@ -1024,7 +999,20 @@ export default function Prototype() {
   const [tripCreateOpen, setTripCreateOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [reviewPeriod, setReviewPeriod] = useState<ReviewPeriod>("week");
+  const [reviewPeriod, setReviewPeriod] = useState<ReviewPeriod>("month");
+  const [customTags, setCustomTags] = useState<string[]>([]);
+  const [tagManagerOpen, setTagManagerOpen] = useState(false);
+  const [tagName, setTagName] = useState("");
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const [deletingTag, setDeletingTag] = useState<string | null>(null);
+  const [tagError, setTagError] = useState("");
+  const [tagBusy, setTagBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [reviewSource, setReviewSource] = useState<"auto" | "user" | "sample">("auto");
+  const [reviewMonth, setReviewMonth] = useState("all");
+  const [reviewCategory, setReviewCategory] = useState<CategoryId | "all">("all");
+  const [reviewTag, setReviewTag] = useState("all");
+  const [memoryIndex, setMemoryIndex] = useState(0);
   const [newTrip, setNewTrip] = useState({ title: "", startDate: getLocalDate(), endDate: getLocalDate(), route: "", note: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1039,7 +1027,7 @@ export default function Prototype() {
   const allRecords = useMemo(() => {
     const records = new Map(seedRecords.map((record) => [record.id, record]));
     userRecords.forEach((record) => records.set(record.id, record));
-    return [...records.values()].sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
+    return [...records.values()].map(normalizeRecord).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
   }, [userRecords]);
   const allTrips = useMemo(() => [seedTrip, ...userTrips.filter((trip) => trip.id !== seedTrip.id)], [userTrips]);
   const allTripItems = useMemo(() => {
@@ -1048,9 +1036,11 @@ export default function Prototype() {
     return [...items.values()];
   }, [userTripItems]);
   const availableTags = useMemo(() => [...new Set(allRecords.flatMap((record) => record.tags))], [allRecords]);
+  const tagLibrary = useMemo(() => [...new Set([...suggestedTags.map((tag) => tag.id), ...movieFormats.map((id) => `format:${id}`), ...customTags, ...availableTags])], [customTags, availableTags]);
+  const matchesSearch = (record: StubRecord) => [recordTitle(record, locale), recordNote(record, locale), categoryLabel(record.category, locale), record.occurredOn, ...record.tags.map((tag) => tagLabel(tag, locale)), ...Object.values(record.details).filter((value) => typeof value === "string")].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   const visibleRecords = useMemo(
-    () => allRecords.filter((record) => (filter === "all" || record.category === filter) && (tagFilter === "all" || record.tags.includes(tagFilter))),
-    [allRecords, filter, tagFilter],
+    () => allRecords.filter((record) => (filter === "all" || record.category === filter) && (tagFilter === "all" || record.tags.includes(tagFilter)) && matchesSearch(record)),
+    [allRecords, filter, tagFilter, search, locale],
   );
   const wallRecords = useMemo(
     () => allRecords.filter((record) => (wallFilter === "all" || record.category === wallFilter) && (wallTagFilter === "all" || record.tags.includes(wallTagFilter))),
@@ -1066,9 +1056,14 @@ export default function Prototype() {
       .filter((value): value is { item: TripItem; record: StubRecord } => Boolean(value.record)),
     [allTripItems, allRecords, selectedTrip.id],
   );
-  const reviewStreak = useMemo(() => computeStreak(allRecords), [allRecords]);
-  const reviewStats = useMemo(() => periodStats(allRecords, reviewPeriod), [allRecords, reviewPeriod]);
-  const reviewGroups = useMemo(() => buildReviewGroups(allRecords, reviewPeriod, locale), [allRecords, reviewPeriod, locale]);
+  const resolvedReviewSource = reviewSource === "auto" ? (userRecords.length ? "user" : "sample") : reviewSource;
+  const reviewRecords = allRecords.filter((record) => record.source === resolvedReviewSource);
+  const reviewMonths = [...new Set(reviewRecords.map((record) => record.occurredOn.slice(0, 7)))].sort().reverse();
+  const periodRecords = reviewRecords.filter((record) => reviewMonth === "all" || record.occurredOn.startsWith(reviewMonth));
+  const filteredReview = periodRecords.filter((record) => (reviewCategory === "all" || record.category === reviewCategory) && (reviewTag === "all" || record.tags.includes(reviewTag)));
+  const reviewGroups = buildReviewGroups(filteredReview, reviewPeriod, locale);
+  const memoryRecord = filteredReview.length ? filteredReview[memoryIndex % filteredReview.length] : null;
+  const reviewTags = [...new Set(periodRecords.flatMap((record) => record.tags))];
   const resolvedTheme = theme === "system" ? (systemDark ? "dark" : "light") : theme;
   const txt = (zh: string, en: string) => (locale === "zh" ? zh : en);
   const posterCandidate = posterCandidateFor(draft.title);
@@ -1083,6 +1078,7 @@ export default function Prototype() {
         }
         setDb(library.db);
         setUserRecords(library.records);
+        setCustomTags(library.customTags);
         setUserMedia(library.media);
         setUserTrips(library.trips);
         setUserTripItems(library.tripItems);
@@ -1320,17 +1316,61 @@ export default function Prototype() {
   };
 
   const toggleDraftTag = (tag: string) => {
-    setDraft((current) => ({
-      ...current,
-      tags: current.tags.includes(tag) ? current.tags.filter((value) => value !== tag) : [...current.tags, tag],
-    }));
+    setDraft((current) => {
+      const tags = current.tags.includes(tag) ? current.tags.filter((value) => value !== tag) : [...current.tags, tag];
+      return { ...current, tags, movieFormats: tags.filter((value) => value.startsWith("format:")).map((value) => value.slice(7)) };
+    });
+  };
+
+  const resolveTag = (value: string) => {
+    const name = normalizedTagName(value);
+    return [...tagLibrary, ...draft.tags].find((tag) => [tagLabel(tag, "zh"), tagLabel(tag, "en")].some((label) => normalizedTagName(label).toLocaleLowerCase() === name.toLocaleLowerCase())) ?? `custom:${name}`;
   };
 
   const addCustomTag = () => {
-    const tag = draft.tagInput.trim();
-    const storedTag = `custom:${tag}`;
-    if (!tag || draft.tags.includes(storedTag)) return;
-    setDraft((current) => ({ ...current, tags: [...current.tags, storedTag], tagInput: "" }));
+    const name = normalizedTagName(draft.tagInput);
+    if (!name || name.length > 24) { setError(txt("标签请填写 1–24 个字符", "Use 1–24 characters per tag")); return; }
+    const tag = resolveTag(name);
+    if (tag.startsWith("format:") && draft.category !== "movie") { setError(txt("请在电影票分类下添加放映制式", "Movie formats are available for movie tickets")); return; }
+    setDraft((current) => {
+      const tags = [...new Set([...current.tags, tag])];
+      return { ...current, tags, tagInput: "", movieFormats: tags.filter((value) => value.startsWith("format:")).map((value) => value.slice(7)) };
+    });
+    setError("");
+  };
+
+  const changeCategory = (category: CategoryId) => {
+    keyboard.hide();
+    setDraft((current) => ({ ...current, category, subtype: category === "flight" || category === "train" ? category : "unknown", tags: category === "movie" ? current.tags : current.tags.filter((tag) => !tag.startsWith("format:")), movieFormats: category === "movie" ? current.movieFormats : [] }));
+  };
+
+  // Rename/delete updates the tag catalog and every user record in one transaction.
+  const updateTagLibrary = async (remove = false) => {
+    if (!db || tagBusy) return;
+    const name = normalizedTagName(tagName);
+    if (!remove && (!name || name.length > 24)) { setTagError(txt("标签请填写 1–24 个字符", "Use 1–24 characters")); return; }
+    const oldTag = remove ? deletingTag : editingTag;
+    const resolvedTag = resolveTag(name);
+    const nextTag = remove ? null : resolvedTag === oldTag && oldTag?.startsWith("custom:") ? `custom:${name}` : resolvedTag;
+    if (nextTag?.startsWith("format:")) { setTagError(txt("放映制式请在电影票编辑页选择", "Select formats in the movie editor")); return; }
+    const nextRecords = userRecords.map((record) => oldTag && record.tags.includes(oldTag) ? { ...record, tags: [...new Set(record.tags.flatMap((tag) => tag === oldTag ? nextTag ? [nextTag] : [] : [tag]))], updatedAt: new Date().toISOString() } : record);
+    const nextTags = [...new Set([...customTags, ...availableTags.filter((tag) => tag.startsWith("custom:")), ...(nextTag?.startsWith("custom:") ? [nextTag] : [])])].filter((tag) => tag !== oldTag || tag === nextTag);
+    setTagBusy(true); setTagError("");
+    try {
+      const transaction = db.transaction(["records", "settings"], "readwrite");
+      const done = transactionDone(transaction);
+      nextRecords.forEach((record, index) => { if (record !== userRecords[index]) transaction.objectStore("records").put(record); });
+      transaction.objectStore("settings").put({ key: "custom-tags-v1", value: nextTags });
+      await done;
+      setUserRecords(nextRecords); setCustomTags(nextTags);
+      setDraft((current) => ({ ...current, tags: [...new Set(current.tags.flatMap((tag) => tag === oldTag ? nextTag ? [nextTag] : [] : [tag]))] }));
+      if (tagFilter === oldTag) setTagFilter(nextTag ?? "all");
+      if (wallTagFilter === oldTag) setWallTagFilter(nextTag ?? "all");
+      if (reviewTag === oldTag) setReviewTag(nextTag ?? "all");
+      setTagName(""); setEditingTag(null); setDeletingTag(null);
+      setToast(remove ? txt("标签已移除，存根仍然保留", "Tag removed; stubs kept") : txt("标签已保存，关联存根已同步", "Tag saved across linked stubs"));
+    } catch { setTagError(txt("保存失败，请重试；原有资料未更改", "Save failed. Your original library is unchanged.")); }
+    finally { setTagBusy(false); }
   };
 
   const buildDetails = (): StubDetails => {
@@ -1344,7 +1384,7 @@ export default function Prototype() {
         formatIds: draft.movieFormats,
       };
     }
-    if (draft.category === "travel" && draft.subtype === "flight") {
+    if (draft.category === "flight") {
       return {
         kind: "flight",
         airline: draft.airline,
@@ -1359,7 +1399,7 @@ export default function Prototype() {
         arrivalTime: draft.arrivalTime,
       };
     }
-    if (draft.category === "travel" && draft.subtype === "train") {
+    if (draft.category === "train") {
       return {
         kind: "train",
         operator: draft.trainOperator,
@@ -1388,6 +1428,11 @@ export default function Prototype() {
       setError(txt("本地资料库尚未准备好", "The local library is not ready"));
       return;
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(parseLocalDay(draft.date).getTime()) || toDayKey(parseLocalDay(draft.date)) !== draft.date) {
+      setError(txt("请选择有效的日期", "Choose a valid date")); return;
+    }
+    if (draft.tagInput.trim()) { setError(txt("请先添加输入的标签，或清空输入框再保存", "Add the pending tag or clear the input before saving")); return; }
+    if (busy) return;
     setBusy(true);
     setError("");
     const timestamp = new Date().toISOString();
@@ -1400,7 +1445,7 @@ export default function Prototype() {
       title: draft.title.trim(),
       occurredOn: draft.date,
       category: draft.category,
-      subtype: draft.category === "travel" ? draft.subtype : undefined,
+      subtype: ["travel", "flight", "train"].includes(draft.category) ? draft.subtype : undefined,
       note: draft.note.trim(),
       tags: draft.tags,
       primaryMediaId: draft.primary.id,
@@ -1436,7 +1481,9 @@ export default function Prototype() {
     } satisfies TripItem : undefined;
     const removedTripItemIds = currentRecordTripItems.filter((item) => item.tripId !== draft.tripId).map((item) => item.id);
     try {
-      await saveRecordBundle(db, record, media, tripItem, removedMediaIds, removedTripItemIds);
+      const savedCustomTags = [...new Set([...customTags, ...availableTags, ...record.tags])].filter((tag) => tag.startsWith("custom:"));
+      await saveRecordBundle(db, record, media, tripItem, removedMediaIds, removedTripItemIds, savedCustomTags);
+      setCustomTags(savedCustomTags);
       setUserRecords((current) => [record, ...current.filter((item) => item.id !== record.id)]);
       setUserMedia((current) => [...media, ...current.filter((item) => !removedMediaIds.includes(item.id) && !media.some((asset) => asset.id === item.id))]);
       setUserTripItems((current) => {
@@ -1449,6 +1496,7 @@ export default function Prototype() {
       setDraft(makeEmptyDraft());
       setFilter("all");
       setTagFilter("all");
+      setSearch("");
       if (existingRecord) {
         setSelectedId(record.id);
         navigate("detail");
@@ -1584,12 +1632,14 @@ export default function Prototype() {
             <main className="stub-home" data-testid="home-screen">
               {renderBrandHeader(true)}
               <section className="month-intro" aria-labelledby="month-title">
-                <p className="month-eyebrow">AUGUST · 2026</p>
-                <h1 className="month-title" id="month-title">{txt("八月", "August")}</h1>
+                <p className="month-eyebrow">YOUR EVERYDAY ARCHIVE</p>
+                <h1 className="month-title" id="month-title">{txt("把日子，留在这里。", "Keep a little of life.")}</h1>
                 <p className="month-caption">{txt("记录生活，留住每个瞬间。", "Keep the small proofs that life happened.")}</p>
                 {filter !== "all" || tagFilter !== "all" ? <p className="filter-label">{txt("正在查看", "Viewing")}: {[filter !== "all" ? categoryLabel(filter, locale) : "", tagFilter !== "all" ? tagLabel(tagFilter, locale) : ""].filter(Boolean).join(" · ")}</p> : null}
               </section>
 
+              <div className="library-search"><KeyboardInput aria-label={txt("搜索存根", "Search stubs")} placeholder={txt("搜索标题、地点或标签…", "Search title, place or tag…")} value={search} onChange={(event) => setSearch(event.target.value)} onBlur={() => keyboard.hide()} />{search ? <button type="button" aria-label={txt("清空搜索", "Clear search")} onClick={() => setSearch("")}><Cross2Icon /></button> : null}<button type="button" className="text-action" onClick={() => setTagManagerOpen(true)}>{txt("标签管理", "Manage tags")}</button></div>
+              <p className="library-caption">{txt(`${userRecords.length} 张个人收藏 · 另有 ${seedRecords.length} 张示例供体验`, `${userRecords.length} personal stubs · ${seedRecords.length} examples to explore`)}</p>
               {loading ? (
                 <section className="loading-paper"><span />{txt("正在打开你的存根盒…", "Opening your stub box…")}</section>
               ) : visibleRecords.length ? (
@@ -1604,8 +1654,7 @@ export default function Prototype() {
                           <p>{recordNote(record, locale) || txt("这一张，也替你记住了那一天。", "This one remembers the day for you.")}</p>
                           <time dateTime={record.occurredOn}>— {formatDate(record.occurredOn, locale)}</time>
                           <div className="inline-tags">
-                            {record.details.kind === "movie" ? record.details.formatIds.map((format) => <span key={format}>{movieFormatLabel(format)}</span>) : null}
-                            {record.tags.slice(0, 2).map((tag) => <span key={tag}>{tagLabel(tag, locale)}</span>)}
+                            {record.tags.slice(0, 3).map((tag) => <span key={tag}>{tagLabel(tag, locale)}</span>)}
                           </div>
                         </div>
                       ) : (
@@ -1619,7 +1668,7 @@ export default function Prototype() {
                   ))}
                 </section>
               ) : (
-                <section className="empty-state"><p>{txt("这里还没有符合筛选的存根。", "No stubs match these filters yet.")}</p><button type="button" onClick={() => { setFilter("all"); setTagFilter("all"); }}>{txt("查看全部", "View all")}</button></section>
+                <section className="empty-state"><p>{txt("这里还没有符合筛选的存根。", "No stubs match these filters yet.")}</p><button type="button" onClick={() => { setFilter("all"); setTagFilter("all"); setSearch(""); }}>{txt("查看全部", "View all")}</button></section>
               )}
               {storageError ? <p className="storage-warning">{txt("本地资料库没有打开；请保留当前页面并稍后重试。", "The local library did not open. Keep this page and try again later.")}</p> : null}
             </main>
@@ -1738,83 +1787,34 @@ export default function Prototype() {
               </header>
 
               <section className="review-hero">
-                <p className="section-eyebrow">{txt("REVIEW", "REVIEW")}</p>
-                <h1>{txt("回顾", "Review")}</h1>
-                <p>{txt("回看这一路留下的存根，和那些被你记住的日子。", "Look back on the stubs you kept, and the days they remember.")}</p>
+                <p className="section-eyebrow">THE DAYS WE KEEP</p>
+                <h1>{txt("有些日子，值得再过一次。", "Some days deserve a second look.")}</h1>
+                <p>{txt("从一张票、一顿饭、一次出发，回到生活里的某个瞬间。", "A ticket, a meal, a departure. Find your way back to a moment.")}</p>
               </section>
-
-              {loading ? (
-                <section className="loading-paper"><span />{txt("正在整理你的回顾…", "Putting together your review…")}</section>
-              ) : allRecords.length === 0 ? (
-                <section className="empty-state review-empty">
-                  <span className="empty-icon" aria-hidden="true"><ArchiveIcon width={30} height={30} /></span>
-                  <h2>{txt("还没有可回顾的存根", "Nothing to review yet")}</h2>
-                  <p>{txt("留下第一张存根，这里就会慢慢长出你的回顾。", "Add your first stub and your review will grow here.")}</p>
-                  <button type="button" onClick={() => navigate("import")}>{txt("去留下一张", "Add a stub")}</button>
+              <div className="review-toolbar">
+                <div className="review-source" aria-label={txt("回顾来源", "Review source")}>
+                  <button type="button" aria-pressed={resolvedReviewSource === "user"} onClick={() => { setReviewSource("user"); setReviewMonth("all"); setReviewCategory("all"); setReviewTag("all"); }}>{txt("我的收藏", "My collection")}</button>
+                  <button type="button" aria-pressed={resolvedReviewSource === "sample"} onClick={() => { setReviewSource("sample"); setReviewMonth("all"); setReviewCategory("all"); setReviewTag("all"); }}>{txt("示例回顾", "Example review")}</button>
+                </div>
+                <button className="text-action" type="button" onClick={() => setTagManagerOpen(true)}><ArchiveIcon />{txt("标签管理", "Manage tags")}</button>
+              </div>
+              <p className="library-caption">{resolvedReviewSource === "sample" ? txt("正在浏览 4 张示例存根，体验回顾的样子；不计入个人收藏。", "Explore four example stubs. These are separate from your collection.") : txt("这里的每一张，都是你亲手留下的。", "Every stub here is one you chose to keep.")}</p>
+              {loading ? <section className="loading-paper"><span />{txt("正在整理你的回顾…", "Putting together your review…")}</section> : !reviewRecords.length ? (
+                <section className="empty-state review-empty"><ArchiveIcon width={32} height={32} /><h2>{txt("下一段回忆，从一张存根开始。", "Your next memory starts with a stub.")}</h2><p>{txt("拍下或上传一张票据，保存后就能在这里按时间、分类和标签重温。", "Upload a ticket to revisit it by date, category and tags.")}</p><button type="button" onClick={() => navigate("import")}>{txt("留下一张", "Add a stub")}</button><button type="button" className="text-action" onClick={() => setReviewSource("sample")}>{txt("先看看示例回顾", "Explore an example first")}</button></section>
+              ) : <>
+                <div className="review-month-control"><label>{txt("翻到", "Open")}<select aria-label={txt("回顾月份", "Review month")} value={reviewMonth} onChange={(event) => { setReviewMonth(event.target.value); setReviewCategory("all"); setReviewTag("all"); setMemoryIndex(0); }}><option value="all">{txt("所有日子", "All dates")}</option>{reviewMonths.map((month) => <option key={month} value={month}>{reviewGroupLabel(month, "month", locale, getLocalDate())}</option>)}</select></label><span>{txt(`${periodRecords.length} 张存根 · ${new Set(periodRecords.map((record) => record.occurredOn)).size} 个被记住的日子`, `${periodRecords.length} stubs · ${new Set(periodRecords.map((record) => record.occurredOn)).size} days remembered`)}</span></div>
+                {memoryRecord ? <section className="memory-feature" aria-label={txt("重逢一段记忆", "Rediscover a memory")}>
+                  <button type="button" className="memory-art" onClick={() => openDetail(memoryRecord.id, "profile")} aria-label={`${txt("重温", "Revisit")} ${recordTitle(memoryRecord, locale)}`}><img src={mediaUrl(memoryRecord.posterMediaId || memoryRecord.attachmentIds[0] || memoryRecord.primaryMediaId)} alt={recordTitle(memoryRecord, locale)} draggable={false} /><span>{categoryLabel(memoryRecord.category, locale)}</span></button>
+                  <div className="memory-copy"><p className="section-eyebrow">{txt("与回忆重逢", "A MOMENT, AGAIN")}</p><time>{formatDate(memoryRecord.occurredOn, locale)}</time><h2>{recordTitle(memoryRecord, locale)}</h2><p>{recordNote(memoryRecord, locale) || txt("纸片很小，装得下那天的生活。", "A little piece of paper, a whole day within.")}</p><div className="memory-actions"><button type="button" className="text-action" onClick={() => openDetail(memoryRecord.id, "profile")}>{txt("打开这段记忆", "Open this memory")}<ChevronRightIcon /></button><button type="button" className="text-action" disabled={filteredReview.length < 2} onClick={() => setMemoryIndex((value) => value + 1)}>{txt("换一张", "Another moment")}</button></div></div>
+                </section> : null}
+                <section className="review-discovery"><div className="section-heading"><div><p className="section-eyebrow">LITTLE COLLECTIONS</p><h2>{txt("你留下的生活切片", "The little things you kept")}</h2></div><span>{txt("按分类找回", "Explore by category")}</span></div>
+                  <div className="category-shelf"><button type="button" aria-pressed={reviewCategory === "all"} onClick={() => setReviewCategory("all")}><ArchiveIcon /><strong>{txt("全部存根", "All stubs")}</strong><span>{periodRecords.length}</span></button>{categoryIds.filter((category) => category !== "travel" || periodRecords.some((record) => record.category === "travel")).map((category) => { const count = periodRecords.filter((record) => record.category === category).length; return <button type="button" key={category} aria-pressed={reviewCategory === category} onClick={() => { setReviewCategory(category); setMemoryIndex(0); }}>{category === "flight" ? <PaperPlaneIcon /> : category === "movie" ? <ImageIcon /> : <ReaderIcon />}<strong>{categoryLabel(category, locale)}</strong><span>{count}</span></button>; })}</div>
+                  {reviewTags.length ? <div className="review-tag-cloud"><span>{txt("记忆线索", "Memory clues")}</span><button type="button" aria-pressed={reviewTag === "all"} onClick={() => setReviewTag("all")}>{txt("全部标签", "All tags")}</button>{reviewTags.map((tag) => <button type="button" key={tag} aria-pressed={reviewTag === tag} onClick={() => { setReviewTag(reviewTag === tag ? "all" : tag); setMemoryIndex(0); }}>#{tagLabel(tag, locale)}</button>)}</div> : null}
                 </section>
-              ) : (
-                <>
-                  <section className="review-stats" aria-label={txt("统计概览", "Statistics")}>
-                    <div className="review-stat">
-                      <strong>{allRecords.length}</strong>
-                      <small>{txt("累计存根", "total stubs")}</small>
-                    </div>
-                    <div className="review-stat">
-                      <strong>{reviewStreak}</strong>
-                      <small>{txt("连续天数", "day streak")}</small>
-                    </div>
-                    <div className="review-stat">
-                      <strong>{reviewStats.current}</strong>
-                      <small>{reviewPeriod === "day" ? txt("今天新增", "today") : reviewPeriod === "week" ? txt("本周新增", "this week") : txt("本月新增", "this month")}</small>
-                    </div>
-                    <div className="review-stat">
-                      <strong className={reviewStats.delta > 0 ? "trend-up" : reviewStats.delta < 0 ? "trend-down" : "trend-flat"}>
-                        {reviewStats.delta > 0 ? `+${reviewStats.delta}` : reviewStats.delta}
-                      </strong>
-                      <small>{reviewPeriod === "day" ? txt("较昨天", "vs yesterday") : reviewPeriod === "week" ? txt("较上周", "vs last week") : txt("较上月", "vs last month")}</small>
-                    </div>
-                  </section>
-
-                  <div className="review-period-tabs" role="tablist" aria-label={txt("按周期查看", "Group by period")}>
-                    {(["day", "week", "month"] as ReviewPeriod[]).map((period) => (
-                      <button
-                        key={period}
-                        type="button"
-                        role="tab"
-                        aria-selected={reviewPeriod === period}
-                        className={reviewPeriod === period ? "period-tab selected" : "period-tab"}
-                        onClick={() => setReviewPeriod(period)}
-                      >
-                        {period === "day" ? txt("日", "Day") : period === "week" ? txt("周", "Week") : txt("月", "Month")}
-                      </button>
-                    ))}
-                  </div>
-
-                  <section className="review-groups" aria-label={txt("历史回顾", "History")}>
-                    {reviewGroups.map((group) => (
-                      <section className="review-group" key={group.key}>
-                        <header className="review-group-header">
-                          <h2>{group.label}</h2>
-                          <span>{txt(`${group.records.length} 枚`, `${group.records.length}`)}</span>
-                        </header>
-                        <div className="review-group-list">
-                          {group.records.map((record) => (
-                            <button className="review-item" type="button" key={record.id} onClick={() => openDetail(record.id, "profile")} aria-label={`${txt("查看", "View")} ${recordTitle(record, locale)}`}>
-                              <img className="review-item-thumb" src={mediaUrl(record.primaryMediaId)} alt={recordTitle(record, locale)} draggable={false} />
-                              <span className="review-item-copy">
-                                <small>{categoryLabel(record.category, locale)} · {formatDate(record.occurredOn, locale)}</small>
-                                <strong>{recordTitle(record, locale)}</strong>
-                                {record.tags.length ? <em>{record.tags.slice(0, 3).map((tag) => tagLabel(tag, locale)).join(" · ")}</em> : null}
-                              </span>
-                              <ChevronRightIcon />
-                            </button>
-                          ))}
-                        </div>
-                      </section>
-                    ))}
-                  </section>
-                </>
-              )}
+                <div className="section-heading archive-heading"><div><p className="section-eyebrow">YOUR MEMORY INDEX</p><h2>{txt("沿着时间，慢慢翻。", "Take your time, turn a page.")}</h2></div><div className="review-period-tabs" aria-label={txt("按周期查看", "Group by period")}>{(["day", "week", "month"] as ReviewPeriod[]).map((period) => <button key={period} type="button" aria-pressed={reviewPeriod === period} className={reviewPeriod === period ? "period-tab selected" : "period-tab"} onClick={() => setReviewPeriod(period)}>{period === "day" ? txt("日", "Day") : period === "week" ? txt("周", "Week") : txt("月", "Month")}</button>)}</div></div>
+                <p className="library-caption">{txt(`找到 ${filteredReview.length} 张存根`, `${filteredReview.length} stubs found`)}{reviewCategory !== "all" || reviewTag !== "all" ? <button className="text-action" type="button" onClick={() => { setReviewCategory("all"); setReviewTag("all"); }}>{txt("清除分类与标签筛选", "Clear category and tag filters")}</button> : null}</p>
+                {!filteredReview.length ? <section className="empty-state"><h2>{txt("这组线索下，还没有存根。", "No stubs match these clues yet.")}</h2><p>{txt("换个分类或标签，继续翻翻其他日子。", "Try a different category or tag.")}</p><button type="button" onClick={() => { setReviewCategory("all"); setReviewTag("all"); }}>{txt("查看这个时段的全部存根", "See all stubs in this period")}</button></section> : <section className="review-groups" aria-label={txt("历史回顾", "History")}>{reviewGroups.map((group) => <section className="review-group" key={group.key}><header className="review-group-header"><h2>{group.label}</h2><span>{txt(`${group.records.length} 张`, `${group.records.length} stubs`)}</span></header><div className="review-group-list">{group.records.map((record) => <button className="review-item" type="button" key={record.id} onClick={() => openDetail(record.id, "profile")} aria-label={`${txt("查看", "View")} ${recordTitle(record, locale)}`}><img className="review-item-thumb" src={mediaUrl(record.primaryMediaId)} alt={recordTitle(record, locale)} draggable={false} /><span className="review-item-copy"><small>{categoryLabel(record.category, locale)} · {formatDate(record.occurredOn, locale)}</small><strong>{recordTitle(record, locale)}</strong><em>{record.tags.slice(0, 3).map((tag) => `#${tagLabel(tag, locale)}`).join(" · ")}</em></span><ChevronRightIcon /></button>)}</div></section>)}</section>}
+              </>}
             </main>
           </MobileScroll>
           <BottomNav active="profile" locale={locale} onNavigate={navigateMain} onAdd={() => navigate("import")} />
@@ -1851,12 +1851,12 @@ export default function Prototype() {
             <div className="stub-form">
               <label className="form-field"><span>{txt("标题", "Title")}</span><KeyboardInput value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} onBlur={() => keyboard.hide()} placeholder={txt("例如：深夜场电影票", "e.g. Late-night movie") } data-testid="title-input" /></label>
               <label className="form-field"><span>{txt("日期", "Date")}</span><KeyboardInput type="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))} onBlur={() => keyboard.hide()} data-testid="date-input" /></label>
-              <fieldset className="type-field"><legend>{txt("类型", "Category")}</legend><div className="type-options">{categoryIds.map((category) => <button type="button" key={category} className={draft.category === category ? "type-chip selected" : "type-chip"} onPointerDown={() => keyboard.hide()} onClick={() => setDraft((current) => ({ ...current, category, subtype: category === "travel" ? (current.subtype === "unknown" ? "flight" : current.subtype) : "unknown" }))}>{categoryLabel(category, locale)}</button>)}</div></fieldset>
+              <fieldset className="type-field category-editor"><legend>{txt("票据分类 · 单选", "Ticket category · choose one")}</legend><p className="field-help">{txt("这是一张什么票？分类用来归档，标签用来补充细节。", "What kind of ticket is this? Tags add details within a category.")}</p><div className="type-options">{categoryIds.filter((category) => category !== "travel" || draft.category === "travel").map((category) => <button type="button" key={category} aria-pressed={draft.category === category} className={draft.category === category ? "type-chip selected" : "type-chip"} onClick={() => changeCategory(category)}>{categoryLabel(category, locale)}</button>)}</div></fieldset>
 
               {draft.category === "movie" ? (
                 <section className="dynamic-fields">
-                  <div className="form-section-title"><MagicWandIcon /><div><strong>{txt("电影信息", "Movie details")}</strong><small>{txt("制式用系统标签保存，方便以后筛选。", "Formats use stable system tags for reliable filtering.")}</small></div></div>
-                  <fieldset className="type-field"><legend>{txt("放映制式", "Format")}</legend><div className="type-options">{movieFormats.map((format) => <button type="button" key={format} className={draft.movieFormats.includes(format) ? "type-chip selected" : "type-chip"} onClick={() => setDraft((current) => ({ ...current, movieFormats: current.movieFormats.includes(format) ? current.movieFormats.filter((value) => value !== format) : [...current.movieFormats, format] }))}>{movieFormatLabel(format)}</button>)}</div></fieldset>
+                  <div className="form-section-title"><MagicWandIcon /><div><strong>{txt("电影信息", "Movie details")}</strong><small>{txt("在下方标签中选择 IMAX 等制式，之后可直接筛选。", "Select format tags below to find these tickets later.")}</small></div></div>
+
                   <label className="form-field"><span>{txt("影院", "Cinema")}</span><KeyboardInput value={draft.movieCinema} onChange={(event) => setDraft((current) => ({ ...current, movieCinema: event.target.value }))} onBlur={() => keyboard.hide()} placeholder="CGV" /></label>
                   <div className="field-pair"><label className="form-field"><span>{txt("影厅", "Hall")}</span><KeyboardInput value={draft.movieHall} onChange={(event) => setDraft((current) => ({ ...current, movieHall: event.target.value }))} onBlur={() => keyboard.hide()} placeholder={txt("6号厅", "Hall 6")} /></label><label className="form-field"><span>{txt("座位", "Seat")}</span><KeyboardInput value={draft.movieSeat} onChange={(event) => setDraft((current) => ({ ...current, movieSeat: event.target.value }))} onBlur={() => keyboard.hide()} placeholder="E07" /></label></div>
                   {draft.poster || posterCandidate ? (
@@ -1871,12 +1871,12 @@ export default function Prototype() {
                 </section>
               ) : null}
 
-              {draft.category === "travel" ? (
+              {["travel", "flight", "train"].includes(draft.category) ? (
                 <section className="dynamic-fields">
-                  <fieldset className="type-field"><legend>{txt("旅行票据", "Travel type")}</legend><div className="type-options"><button type="button" className={draft.subtype === "flight" ? "type-chip selected" : "type-chip"} onClick={() => setDraft((current) => ({ ...current, subtype: "flight" }))}>{txt("机票", "Flight")}</button><button type="button" className={draft.subtype === "train" ? "type-chip selected" : "type-chip"} onClick={() => setDraft((current) => ({ ...current, subtype: "train" }))}>{txt("车票", "Train")}</button></div></fieldset>
+
                   {draft.subtype === "flight" ? (
                     <>
-                      <div className="form-section-title"><PaperPlaneIcon /><div><strong>{txt("航班信息", "Flight details")}</strong><small>{txt("填写后会生成 Flighty 感的静态行程卡。", "Your fields generate a Flighty-inspired static card.")}</small></div></div>
+                      <div className="form-section-title"><PaperPlaneIcon /><div><strong>{txt("航班信息", "Flight details")}</strong><small>{txt("把航班、出发和到达，留在同一张行程卡里。", "Keep your flight, departure and arrival together.")}</small></div></div>
                       <div className="field-pair"><label className="form-field"><span>{txt("航司", "Airline")}</span><KeyboardInput value={draft.airline} onChange={(event) => setDraft((current) => ({ ...current, airline: event.target.value }))} onBlur={() => keyboard.hide()} placeholder={txt("中国东方航空", "China Eastern")} /></label><label className="form-field"><span>{txt("二字码", "IATA code")}</span><KeyboardInput value={draft.airlineCode} onChange={(event) => setDraft((current) => ({ ...current, airlineCode: event.target.value.slice(0, 2) }))} onBlur={() => keyboard.hide()} placeholder="MU" /></label></div>
                       <div className="field-pair"><label className="form-field"><span>{txt("航班号", "Flight no.")}</span><KeyboardInput value={draft.flightNumber} onChange={(event) => setDraft((current) => ({ ...current, flightNumber: event.target.value }))} onBlur={() => keyboard.hide()} placeholder="MU5237" /></label><label className="form-field"><span>{txt("机型", "Aircraft")}</span><KeyboardInput value={draft.aircraft} onChange={(event) => setDraft((current) => ({ ...current, aircraft: event.target.value }))} onBlur={() => keyboard.hide()} placeholder="A320neo" /></label></div>
                       <div className="field-pair"><label className="form-field"><span>{txt("出发", "From")}</span><KeyboardInput value={draft.departure} onChange={(event) => setDraft((current) => ({ ...current, departure: event.target.value }))} onBlur={() => keyboard.hide()} placeholder="SHA" /></label><label className="form-field"><span>{txt("到达", "To")}</span><KeyboardInput value={draft.arrival} onChange={(event) => setDraft((current) => ({ ...current, arrival: event.target.value }))} onBlur={() => keyboard.hide()} placeholder="CTS" /></label></div>
@@ -1903,12 +1903,15 @@ export default function Prototype() {
                 </section>
               ) : null}
 
-              {draft.category !== "movie" && draft.category !== "travel" ? <label className="form-field"><span>{txt("地点", "Location")}</span><KeyboardInput value={draft.location} onChange={(event) => setDraft((current) => ({ ...current, location: event.target.value }))} onBlur={() => keyboard.hide()} placeholder={txt("例如：札幌 · 狸小路", "e.g. Sapporo · Tanukikoji")} /></label> : null}
+              {!["movie", "travel", "flight", "train"].includes(draft.category) ? <label className="form-field"><span>{txt("地点", "Location")}</span><KeyboardInput value={draft.location} onChange={(event) => setDraft((current) => ({ ...current, location: event.target.value }))} onBlur={() => keyboard.hide()} placeholder={txt("例如：札幌 · 狸小路", "e.g. Sapporo · Tanukikoji")} /></label> : null}
 
               <section className="tag-editor">
-                <div className="form-section-title"><ArchiveIcon /><div><strong>{txt("生活标签", "Personal tags")}</strong><small>{txt("和电影制式分开，按你自己的方式记。", "Separate from system formats, written your way.")}</small></div></div>
-                <div className="type-options">{suggestedTags.map((tag) => <button type="button" key={tag.id} className={draft.tags.includes(tag.id) ? "type-chip selected" : "type-chip"} onClick={() => toggleDraftTag(tag.id)}>{locale === "zh" ? tag.zh : tag.en}</button>)}</div>
-                <div className="tag-input-row"><KeyboardInput value={draft.tagInput} onChange={(event) => setDraft((current) => ({ ...current, tagInput: event.target.value }))} onBlur={() => keyboard.hide()} placeholder={txt("自定义标签", "Custom tag")} /><button type="button" onClick={addCustomTag}><PlusIcon />{txt("添加", "Add")}</button></div>
+                <div className="form-section-title"><ArchiveIcon /><div><strong>{txt("标签 · 可多选", "Tags · choose several")}</strong><small>{txt("记录制式、体验和同行的人；不改变票据分类。", "Formats, experiences and companions, separate from category.")}</small></div><button className="text-action" type="button" onClick={() => setTagManagerOpen(true)}>{txt("管理", "Manage")}</button></div>
+                <div className="selected-tag-list" aria-label={txt("已选标签", "Selected tags")}>{draft.tags.length ? draft.tags.map((tag) => <button type="button" key={tag} className="type-chip selected" onClick={() => toggleDraftTag(tag)} aria-label={`${txt("移除标签", "Remove tag")} ${tagLabel(tag, locale)}`}>#{tagLabel(tag, locale)}<Cross2Icon /></button>) : <p className="field-help">{txt("尚未添加标签，也可以先保存。", "No tags yet. You can still save now.")}</p>}</div>
+                {draft.category === "movie" ? <fieldset className="type-field"><legend>{txt("放映制式", "Movie formats")}</legend><div className="type-options">{movieFormats.map((format) => <button type="button" key={format} aria-pressed={draft.tags.includes(`format:${format}`)} className={draft.tags.includes(`format:${format}`) ? "type-chip selected" : "type-chip"} onClick={() => toggleDraftTag(`format:${format}`)}>{movieFormatLabel(format)}</button>)}</div></fieldset> : null}
+                <p className="field-help">{txt("常用与自定义", "Suggested and custom")}</p>
+                <div className="type-options">{tagLibrary.filter((tag) => !tag.startsWith("format:")).map((tag) => <button type="button" key={tag} aria-pressed={draft.tags.includes(tag)} className={draft.tags.includes(tag) ? "type-chip selected" : "type-chip"} onClick={() => toggleDraftTag(tag)}>{tagLabel(tag, locale)}</button>)}</div>
+                <div className="tag-input-row"><KeyboardInput aria-label={txt("自定义标签", "Custom tag")} value={draft.tagInput} maxLength={24} onChange={(event) => setDraft((current) => ({ ...current, tagInput: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); addCustomTag(); } }} onBlur={() => keyboard.hide()} placeholder={txt("例如：音乐剧、深夜食堂", "e.g. Musical, Late-night dining")} /><button type="button" onClick={addCustomTag}><PlusIcon />{txt("添加", "Add")}</button></div>
               </section>
 
               <section className="attachment-editor">
@@ -1936,9 +1939,9 @@ export default function Prototype() {
             {selectedRecord.details.kind === "flight" ? <FlightCard details={selectedRecord.details} locale={locale} /> : null}
             <img className="detail-image" src={mediaUrl(selectedRecord.primaryMediaId)} alt={recordTitle(selectedRecord, locale)} draggable={false} />
             <div className="detail-copy">
-              <div className="detail-label-row"><p className="detail-type">{categoryLabel(selectedRecord.category, locale)}{selectedRecord.subtype ? ` · ${selectedRecord.subtype === "flight" ? txt("机票", "Flight") : selectedRecord.subtype === "train" ? txt("车票", "Train") : txt("旅行", "Travel")}` : ""}</p><time dateTime={selectedRecord.occurredOn}>{formatDate(selectedRecord.occurredOn, locale)}</time></div>
-              {selectedRecord.details.kind !== "movie" ? <h2>{recordTitle(selectedRecord, locale)}</h2> : null}
-              <div className="detail-tags">{selectedRecord.details.kind === "movie" ? selectedRecord.details.formatIds.map((format) => <span key={format}>{movieFormatLabel(format)}</span>) : null}{selectedRecord.tags.map((tag) => <span key={tag}>{tagLabel(tag, locale)}</span>)}</div>
+              <div className="detail-label-row"><p className="detail-type">{categoryLabel(selectedRecord.category, locale)}</p><time dateTime={selectedRecord.occurredOn}>{formatDate(selectedRecord.occurredOn, locale)}</time></div>
+              {!(selectedRecord.details.kind === "movie" && selectedRecord.posterMediaId) ? <h2>{recordTitle(selectedRecord, locale)}</h2> : null}
+              <div className="detail-tags">{selectedRecord.tags.map((tag) => <span key={tag}>{tagLabel(tag, locale)}</span>)}</div>
               <p className="detail-note">{recordNote(selectedRecord, locale) || txt("这一张，替你记住了那一天。", "This one remembers the day for you.")}</p>
             </div>
             {selectedRecord.attachmentIds.length ? <section className="detail-attachments"><h3>{txt("当时的照片", "Photos from then")}</h3><Carousel ariaLabel={txt("生活照片", "Memory photos")} className="detail-photo-carousel" contentClassName="detail-photo-track">{selectedRecord.attachmentIds.map((id) => <img key={id} src={mediaUrl(id)} alt="" draggable={false} />)}</Carousel></section> : null}
@@ -1976,6 +1979,18 @@ export default function Prototype() {
         </MobileScroll>
       ) : null}
 
+      <BottomSheet open={tagManagerOpen} onOpenChange={(open) => { if (!tagBusy) { setTagManagerOpen(open); setTagError(""); setDeletingTag(null); setEditingTag(null); setTagName(""); } }} title={txt("标签管理", "Manage tags")} description={txt("分类回答“是什么票”，标签记录“有什么特别”。", "Categories tell you what it is. Tags tell you what makes it special.")}>
+        <div className="tag-manager"><button type="button" className="text-action tag-manager-done" disabled={tagBusy} onClick={() => { setTagManagerOpen(false); setTagName(""); setEditingTag(null); setDeletingTag(null); setTagError(""); }}>{txt("完成", "Done")}<CheckIcon /></button>
+          <p className="field-help">{txt("可新增、改名或删除自定义标签；同名会自动合并。修改会同步到关联的个人存根，示例不受影响。", "Create, rename or remove custom tags. Matching names merge across your stubs; examples stay unchanged.")}</p>
+          <label className="form-field"><span>{editingTag ? txt(`将「${tagLabel(editingTag, locale)}」改名为`, `Rename ${tagLabel(editingTag, locale)} to`) : txt("新标签", "New tag")}</span><KeyboardInput value={tagName} maxLength={24} disabled={tagBusy} placeholder={txt("例如：IMAX重温、音乐剧", "e.g. Musical, Weekend")} onChange={(event) => setTagName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) void updateTagLibrary(); }} onBlur={() => keyboard.hide()} /></label>
+          <div className="tag-manager-actions"><button type="button" className="primary-cta" disabled={tagBusy || !tagName.trim()} onClick={() => void updateTagLibrary()}>{tagBusy ? txt("保存中…", "Saving…") : editingTag ? txt("保存名称", "Save name") : txt("创建标签", "Create tag")}</button>{editingTag ? <button className="text-action" type="button" disabled={tagBusy} onClick={() => { setEditingTag(null); setTagName(""); }}>{txt("取消改名", "Cancel rename")}</button> : null}</div>
+          {tagError ? <p role="alert" className="tag-error">{tagError}</p> : null}
+          <div className="managed-tags">{tagLibrary.filter((tag) => tag.startsWith("custom:")).map((tag) => <div className="managed-tag" key={tag}><span><strong>#{tagLabel(tag, locale)}</strong><small>{txt(`${userRecords.filter((record) => record.tags.includes(tag)).length} 张个人存根`, `${userRecords.filter((record) => record.tags.includes(tag)).length} personal stubs`)}</small></span><button className="icon-button" type="button" disabled={tagBusy} aria-label={`${txt("重命名", "Rename")} ${tagLabel(tag, locale)}`} onClick={() => { setEditingTag(tag); setTagName(tagLabel(tag, locale)); setDeletingTag(null); setTagError(""); }}><Pencil2Icon /></button><button className="icon-button" type="button" disabled={tagBusy} aria-label={`${txt("删除标签", "Delete tag")} ${tagLabel(tag, locale)}`} onClick={() => setDeletingTag(tag)}><TrashIcon /></button></div>)}</div>
+          {deletingTag ? <div className="tag-delete-confirm" role="alert"><p>{txt(`删除「${tagLabel(deletingTag, locale)}」并从 ${userRecords.filter((record) => record.tags.includes(deletingTag)).length} 张个人存根中移除？存根和图片会保留。`, `Remove ${tagLabel(deletingTag, locale)} from your stubs? Stubs and photos will be kept.`)}</p><button type="button" disabled={tagBusy} onClick={() => void updateTagLibrary(true)}>{txt("确认移除标签", "Remove tag")}</button><button type="button" disabled={tagBusy} onClick={() => setDeletingTag(null)}>{txt("取消", "Cancel")}</button></div> : null}
+          <p className="field-help">{txt("内置标签（固定名称，可在编辑页自由选用或移除）", "Built-in tags (fixed names; select or remove on each stub)")}</p><div className="type-options">{tagLibrary.filter((tag) => !tag.startsWith("custom:")).map((tag) => <span className="type-chip" key={tag}>{tagLabel(tag, locale)}</span>)}</div>
+        </div>
+      </BottomSheet>
+
       <BottomSheet open={settingsOpen} onOpenChange={setSettingsOpen} title={txt("偏好设置", "Preferences")} description={txt("外观与资料都保存在这个浏览器里。", "Appearance and library stay in this browser.")}>
         <div className="settings-sheet">
           <section className="settings-section">
@@ -1989,8 +2004,11 @@ export default function Prototype() {
             </div>
           </section>
           <section className="settings-section">
+            <h2>{txt("整理", "Organize")}</h2><button className="settings-row" type="button" onClick={() => { setSettingsOpen(false); setTagManagerOpen(true); }}><ArchiveIcon /><span><strong>{txt("标签管理", "Manage tags")}</strong><small>{txt("新增、改名、合并与删除", "Create, rename, merge and remove")}</small></span><ChevronRightIcon /></button>
+          </section>
+          <section className="settings-section">
             <h2>{txt("资料", "Library")}</h2>
-            <div className="privacy-card"><LockClosedIcon /><div><strong>{txt("本地保存", "Private by default")}</strong><p>{txt("原图与照片保存在这个浏览器的 IndexedDB 中；旧版两张票据的 localStorage 底稿不会被删除。", "Images stay in this browser's IndexedDB. The legacy localStorage copy is kept untouched as a fallback.")}</p></div></div>
+            <div className="privacy-card"><LockClosedIcon /><div><strong>{txt("本地保存", "Private by default")}</strong><p>{txt("存根与照片保存在当前浏览器。清除浏览器数据可能丢失收藏；导出的资料索引不包含图片。", "Stubs and photos stay in this browser. Clearing browser data can erase them; the exported index does not include images.")}</p></div></div>
             <button className="settings-row" type="button" onClick={exportArchive}><DownloadIcon /><span><strong>{txt("导出资料索引", "Export archive index")}</strong><small>{txt("JSON，不含图片原件", "JSON, without image binaries")}</small></span><ChevronRightIcon /></button>
           </section>
           <section className="settings-section">

@@ -14,7 +14,7 @@ When implementing from a selected generated mock, treat that image as the source
 
 - The selected home visual source is bundled at `../design-concepts/original-home-visual-reference.png`.
 - For the richer multi-page demo, use the bundled cream, map-first travel reference at `../design-concepts/original-trips-visual-reference.png` as the travel-screen target.
-- The user later selected `../design-concepts/review-option-3-SELECTED.png` as the next Review-page visual target. It is not implemented yet; wait for the user's promised refinement notes before changing the page.
+- On 2026-09-09 the user authorized improving the Review page into a usable website demo. Use the existing cream-paper visual language and real collection data for rediscovery, month browsing and category/tag exploration; separate example reviews from personal collections. The previously referenced review mock is absent from this checkout.
 - Preserve its warm cream paper background, restrained brick-red primary action, golden memory accents, serif editorial moments, realistic ticket imagery, and generous whitespace.
 - This phase is a real HTML mobile demo, not a native iOS build. Its core flow must support camera or gallery image input, preview and metadata editing, local save, timeline display, detail view, and persistence after refresh.
 - The user later chose a browser-native responsive website presentation. The production entry must render without an iPhone/Android bezel, status bar, home indicator, simulated keyboard, device picker, or custom cursor. Mobile browsers keep the App-like bottom navigation; desktop browsers use a direct web layout with persistent navigation and a centered content column.
@@ -23,6 +23,9 @@ When implementing from a selected generated mock, treat that image as the source
 - A Stub is one canonical record that may appear simultaneously in the home timeline, the wall, and a travel book. Travel books reference the Stub and only own presentation metadata such as page order, day, caption, rotation, and scale; never duplicate the Stub itself.
 - The expanded demo should include stable movie-format tags, distinct flight/train details, multiple memory-photo attachments, a poster candidate/confirmation experience, a Flighty-inspired flight card without pretending to provide live flight status, map-first trip books, a visual wall, improved semantic dark mode, and a Chinese/English UI switch. User-authored titles and notes are never auto-translated.
 - Offline movie-poster suggestions must be title-matched and explainable. If the bundled catalog has no reliable match, show no poster candidate and invite manual upload; never reuse an unrelated sample poster. The demo may show the verified `MU`, `CA`, and `CZ` airline identification marks with attribution, while every unsupported IATA code falls back to a text badge. A production release still requires a licensed brand-data provider.
+
+- Ticket categories and tags are independent systems. A record has one manually chosen category (movie ticket, boarding pass, train ticket, dining receipt, admission ticket, shopping receipt, other), and multiple reusable tags. Movie formats such as IMAX belong to tags and must work in filters. Preserve unknown legacy transport categories until the user classifies them. Custom tags support creation, renaming/merging and deletion without deleting records.
+- The user approved this revision for production publication on 2026-09-10. Future revisions still require user approval before publication.
 
 ## Editing Boundary
 
