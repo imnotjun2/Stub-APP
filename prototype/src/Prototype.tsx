@@ -126,6 +126,7 @@ type TripBook = {
   route: string;
   routeEn?: string;
   note: string;
+  noteEn?: string;
 };
 
 type TripItem = {
@@ -304,179 +305,129 @@ function makeEmptyDraft(): DraftStub {
 
 const seedMedia: MediaAsset[] = [
   {
-    id: "media-seed-movie-ticket",
-    role: "ticket",
-    source: "bundled",
-    url: "/reference-crops/movie-ticket-reference.png",
-    createdAt: "2026-08-10T12:00:00.000Z",
-  },
-  {
     id: "media-seed-movie-poster",
     role: "poster",
     source: "bundled",
     url: "/stub-assets/movie-poster-pentagram.jpg",
     createdAt: "2026-08-10T12:00:00.000Z",
   },
-  {
-    id: "media-seed-flight-ticket",
-    role: "ticket",
-    source: "bundled",
-    url: "/reference-crops/boarding-pass-reference.png",
-    createdAt: "2026-08-03T01:00:00.000Z",
-  },
-  {
-    id: "media-seed-train-ticket",
-    role: "ticket",
-    source: "bundled",
-    url: "/reference-crops/train-ticket-reference.png",
-    createdAt: "2026-08-01T02:00:00.000Z",
-  },
-  {
-    id: "media-seed-food-photo",
-    role: "memory-photo",
-    source: "bundled",
-    url: "/stub-assets/hokkaido-ramen.jpg",
-    createdAt: "2026-08-06T11:30:00.000Z",
-  },
 ];
 
-const seedRecords: StubRecord[] = [
-  {
-    schemaVersion: 2,
-    id: "seed-movie",
-    source: "sample",
-    title: "名侦探柯南：百万美元的五棱星",
-    titleEn: "Detective Conan: The Million-dollar Pentagram",
-    occurredOn: "2026-08-10",
-    category: "movie",
-    note: "和你一起看柯南首映的夜晚，散场时外面还在下雨。",
-    noteEn: "The premiere ended while the rain was still falling outside.",
-    tags: ["tag.premiere", "tag.rainy-day"],
-    primaryMediaId: "media-seed-movie-ticket",
-    attachmentIds: [],
-    posterMediaId: "media-seed-movie-poster",
-    details: {
-      kind: "movie",
-      filmTitle: "名侦探柯南：百万美元的五棱星",
-      cinema: "CGV影城 合生汇店",
-      hall: "6号厅",
-      seat: "E07",
-      formatIds: ["imax"],
-    },
-    createdAt: "2026-08-10T12:00:00.000Z",
-    updatedAt: "2026-08-10T12:00:00.000Z",
-  },
-  {
-    schemaVersion: 2,
-    id: "seed-flight",
-    source: "sample",
-    title: "上海虹桥 → 札幌新千岁",
-    titleEn: "Shanghai Hongqiao → Sapporo New Chitose",
-    occurredOn: "2026-08-03",
-    category: "travel",
-    subtype: "flight",
-    note: "夏天从一张登机牌开始。",
-    noteEn: "Summer began with a boarding pass.",
-    tags: ["tag.solo-trip"],
-    primaryMediaId: "media-seed-flight-ticket",
-    attachmentIds: [],
-    details: {
-      kind: "flight",
-      airline: "中国东方航空",
-      airlineCode: "MU",
-      flightNumber: "MU5237",
-      aircraft: "Airbus A320neo",
-      cabin: "economy",
-      seat: "12A",
-      departure: "SHA",
-      arrival: "CTS",
-      departureTime: "08:25",
-      arrivalTime: "13:05",
-    },
-    createdAt: "2026-08-03T01:00:00.000Z",
-    updatedAt: "2026-08-03T01:00:00.000Z",
-  },
-  {
-    schemaVersion: 2,
-    id: "seed-food",
-    source: "sample",
-    title: "札幌雨夜的味噌拉面",
-    titleEn: "Miso ramen on a rainy Sapporo night",
-    occurredOn: "2026-08-06",
-    category: "food",
-    note: "窗外是雨，汤里是很长的一天。",
-    noteEn: "Rain outside, and a very long day held in the broth.",
-    tags: ["tag.delicious", "tag.rainy-day"],
-    primaryMediaId: "media-seed-food-photo",
-    attachmentIds: [],
-    details: { kind: "generic", location: "札幌 · 狸小路" },
-    createdAt: "2026-08-06T11:30:00.000Z",
-    updatedAt: "2026-08-06T11:30:00.000Z",
-  },
-  {
-    schemaVersion: 2,
-    id: "seed-train",
-    source: "sample",
-    title: "杭州东 → 苏州",
-    titleEn: "Hangzhoudong → Suzhou",
-    occurredOn: "2026-08-01",
-    category: "travel",
-    subtype: "train",
-    note: "去见朋友，也路过西湖。",
-    noteEn: "A train to see a friend, passing the lake on the way.",
-    tags: ["tag.with-friends"],
-    primaryMediaId: "media-seed-train-ticket",
-    attachmentIds: [],
-    details: {
-      kind: "train",
-      operator: "中国铁路",
-      trainNumber: "G7501",
-      seatClass: "second",
-      coach: "02",
-      seat: "08A",
-      departure: "杭州东",
-      arrival: "苏州",
-      departureTime: "10:15",
-    },
-    createdAt: "2026-08-01T02:00:00.000Z",
-    updatedAt: "2026-08-01T02:00:00.000Z",
-  },
-];
-
-const seedTrip: TripBook = {
+const legacySeedTrip: TripBook = {
   id: "trip-hokkaido",
-  source: "sample",
+  source: "user",
   title: "札幌 · 2026 夏",
   titleEn: "Sapporo · Summer 2026",
   startDate: "2026-08-03",
   endDate: "2026-08-10",
   route: "上海—札幌",
   routeEn: "Shanghai—Sapporo",
-  note: "雨、拉面和几张舍不得丢掉的纸。",
+  note: "",
 };
 
-const seedTripItems: TripItem[] = [
+const tokyoTickets: Array<Pick<StubRecord, "title" | "titleEn" | "category" | "subtype" | "details" | "note" | "noteEn"> & {
+  photo: string;
+  day: number;
+}> = [
   {
-    id: "trip-item-flight",
-    tripId: seedTrip.id,
-    stubId: "seed-flight",
-    order: 1,
-    day: 1,
-    caption: "抵达",
-    rotation: -0.5,
-    scale: 1,
+    photo: "cx520", day: 1, category: "travel", subtype: "flight",
+    title: "香港国际 → 东京成田", titleEn: "Hong Kong → Tokyo Narita",
+    note: "从香港飞成田，开始东京的六天。", noteEn: "From Hong Kong to Narita, the first day of a six-day trip.",
+    details: { kind: "flight", airline: "Cathay Pacific", airlineCode: "CX", flightNumber: "CX520", aircraft: "", cabin: "economy", seat: "", departure: "HKG", arrival: "NRT", departureTime: "10:30", arrivalTime: "" },
   },
   {
-    id: "trip-item-food",
-    tripId: seedTrip.id,
-    stubId: "seed-food",
-    order: 2,
-    day: 4,
-    caption: "雨夜",
-    rotation: 0.8,
-    scale: 1,
+    photo: "city-view", day: 2, category: "exhibition",
+    title: "六本木 Tokyo City View", titleEn: "Tokyo City View, Roppongi",
+    note: "从六本木的 52 楼看东京。", noteEn: "Tokyo from the 52nd floor in Roppongi.",
+    details: { kind: "generic", location: "Tokyo City View · Roppongi" },
+  },
+  {
+    photo: "enoden", day: 3, category: "travel", subtype: "train",
+    title: "江之电一日券", titleEn: "Enoden One-Day Pass",
+    note: "粉色的一日券印着电车、雪人和从藤泽到镰仓的线路。", noteEn: "A pink day pass with a tram, two snowmen and the route from Fujisawa to Kamakura.",
+    details: { kind: "train", operator: "Enoden", trainNumber: "", seatClass: "", coach: "", seat: "", departure: "Fujisawa", arrival: "Kamakura", departureTime: "" },
+  },
+  {
+    photo: "kin-sushi", day: 3, category: "food",
+    title: "横滨 · 回し寿司 活", titleEn: "Yokohama · Kaiten Sushi Katsu",
+    note: "在横滨 Sky Building 吃的回转寿司。", noteEn: "Conveyor-belt sushi in Yokohama’s Sky Building.",
+    details: { kind: "generic", location: "Sky Building · Yokohama" },
+  },
+  {
+    photo: "second-street", day: 4, category: "shopping",
+    title: "池袋 PARCO · 2nd STREET", titleEn: "2nd STREET · Ikebukuro PARCO",
+    note: "在池袋淘到一件黑色夹克。", noteEn: "A secondhand black jacket from Ikebukuro.",
+    details: { kind: "generic", location: "Ikebukuro PARCO · Tokyo" },
+  },
+  {
+    photo: "kiddy-land", day: 5, category: "shopping",
+    title: "原宿 KIDDY LAND · 吉伊卡哇", titleEn: "Chiikawa at KIDDY LAND Harajuku",
+    note: "原宿买的吉伊卡哇。", noteEn: "Chiikawa finds from Harajuku.",
+    details: { kind: "generic", location: "KIDDY LAND · Harajuku" },
+  },
+  {
+    photo: "museum", day: 5, category: "exhibition",
+    title: "国立西洋美术馆 · 印象派展", titleEn: "Impressionist Exhibition · National Museum of Western Art",
+    note: "奥赛馆藏特展，票根上留了一枚红色日期章。", noteEn: "An exhibition of works from the Musée d’Orsay, with a red date stamp on the ticket.",
+    details: { kind: "generic", location: "National Museum of Western Art · Ueno" },
+  },
+  {
+    photo: "cx527", day: 6, category: "travel", subtype: "flight",
+    title: "东京成田 → 香港国际", titleEn: "Tokyo Narita → Hong Kong",
+    note: "从成田飞回香港。", noteEn: "The flight home from Narita to Hong Kong.",
+    details: { kind: "flight", airline: "Cathay Pacific", airlineCode: "CX", flightNumber: "CX527", aircraft: "", cabin: "economy", seat: "", departure: "NRT", arrival: "HKG", departureTime: "14:20", arrivalTime: "" },
   },
 ];
+
+const seedTrip: TripBook = {
+  id: "trip-tokyo",
+  source: "sample",
+  title: "东京 · 2026 冬",
+  titleEn: "Tokyo · Winter 2026",
+  startDate: "2026-01-19",
+  endDate: "2026-01-24",
+  route: "东京 · 镰仓 · 横滨",
+  routeEn: "Tokyo · Kamakura · Yokohama",
+  note: "六本木的展望台、江之电的粉色车票和几张舍不得丢的小票。",
+  noteEn: "A view from Roppongi, a pink Enoden pass and a few receipts worth keeping.",
+};
+
+const tokyoCoverUrl = "/stub-assets/tokyo/enoden.jpg";
+const tokyoRecords = tokyoTickets.map<StubRecord>(({ photo, day, ...ticket }) => {
+  const occurredOn = `2026-01-${18 + day}`;
+  const timestamp = `${occurredOn}T00:00:00.000Z`;
+  return {
+    ...ticket,
+    id: `seed-tokyo-${photo}`,
+    schemaVersion: 2,
+    source: "sample",
+    occurredOn,
+    tags: [],
+    primaryMediaId: `media-tokyo-${photo}`,
+    attachmentIds: [],
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+});
+
+seedMedia.push(...tokyoRecords.map<MediaAsset>((record, index) => ({
+  id: record.primaryMediaId,
+  role: "ticket",
+  source: "bundled",
+  url: `/stub-assets/tokyo/${tokyoTickets[index].photo}.jpg`,
+  createdAt: record.createdAt,
+})));
+
+const seedTripItems = tokyoRecords.map<TripItem>((record, index) => ({
+  id: `trip-item-${record.id}`,
+  tripId: seedTrip.id,
+  stubId: record.id,
+  order: index + 1,
+  day: tokyoTickets[index].day,
+  caption: "",
+  rotation: 0,
+  scale: 1,
+}));
 
 function requestResult<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
@@ -1025,16 +976,24 @@ export default function Prototype() {
   const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
 
   const allRecords = useMemo(() => {
-    const records = new Map(seedRecords.map((record) => [record.id, record]));
+    const records = new Map(tokyoRecords.map((record) => [record.id, record]));
     userRecords.forEach((record) => records.set(record.id, record));
     return [...records.values()].map(normalizeRecord).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
   }, [userRecords]);
-  const allTrips = useMemo(() => [seedTrip, ...userTrips.filter((trip) => trip.id !== seedTrip.id)], [userTrips]);
   const allTripItems = useMemo(() => {
+    const recordIds = new Set(allRecords.map((record) => record.id));
     const items = new Map(seedTripItems.map((item) => [item.id, item]));
-    userTripItems.forEach((item) => items.set(item.id, item));
+    userTripItems.forEach((item) => {
+      if (recordIds.has(item.stubId)) items.set(item.id, item);
+    });
     return [...items.values()];
-  }, [userTripItems]);
+  }, [allRecords, userTripItems]);
+  const hasLegacyTrip = allTripItems.some((item) => item.tripId === legacySeedTrip.id);
+  const allTrips = useMemo(() => [
+    seedTrip,
+    ...(hasLegacyTrip ? [legacySeedTrip] : []),
+    ...userTrips.filter((trip) => trip.id !== seedTrip.id && trip.id !== legacySeedTrip.id),
+  ], [userTrips, hasLegacyTrip]);
   const availableTags = useMemo(() => [...new Set(allRecords.flatMap((record) => record.tags))], [allRecords]);
   const tagLibrary = useMemo(() => [...new Set([...suggestedTags.map((tag) => tag.id), ...movieFormats.map((id) => `format:${id}`), ...customTags, ...availableTags])], [customTags, availableTags]);
   const matchesSearch = (record: StubRecord) => [recordTitle(record, locale), recordNote(record, locale), categoryLabel(record.category, locale), record.occurredOn, ...record.tags.map((tag) => tagLabel(tag, locale)), ...Object.values(record.details).filter((value) => typeof value === "string")].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
@@ -1047,6 +1006,7 @@ export default function Prototype() {
     [allRecords, wallFilter, wallTagFilter],
   );
   const selectedRecord = allRecords.find((record) => record.id === selectedId) ?? null;
+  const seedTripCount = allTripItems.filter((item) => item.tripId === seedTrip.id).length;
   const selectedTrip = allTrips.find((trip) => trip.id === selectedTripId) ?? seedTrip;
   const selectedTripRecords = useMemo(
     () => allTripItems
@@ -1058,6 +1018,7 @@ export default function Prototype() {
   );
   const resolvedReviewSource = reviewSource === "auto" ? (userRecords.length ? "user" : "sample") : reviewSource;
   const reviewRecords = allRecords.filter((record) => record.source === resolvedReviewSource);
+  const sampleRecordCount = allRecords.filter((record) => record.source === "sample").length;
   const reviewMonths = [...new Set(reviewRecords.map((record) => record.occurredOn.slice(0, 7)))].sort().reverse();
   const periodRecords = reviewRecords.filter((record) => reviewMonth === "all" || record.occurredOn.startsWith(reviewMonth));
   const filteredReview = periodRecords.filter((record) => (reviewCategory === "all" || record.category === reviewCategory) && (reviewTag === "all" || record.tags.includes(reviewTag)));
@@ -1633,23 +1594,32 @@ export default function Prototype() {
               {renderBrandHeader(true)}
               <section className="month-intro" aria-labelledby="month-title">
                 <p className="month-eyebrow">YOUR EVERYDAY ARCHIVE</p>
-                <h1 className="month-title" id="month-title">{txt("把日子，留在这里。", "Keep a little of life.")}</h1>
+                <h1 className="month-title" id="month-title">
+                  {locale === "zh" ? <><span>把日子，</span><wbr /><span>留在这里。</span></> : "Keep a little of life."}
+                </h1>
                 <p className="month-caption">{txt("记录生活，留住每个瞬间。", "Keep the small proofs that life happened.")}</p>
                 {filter !== "all" || tagFilter !== "all" ? <p className="filter-label">{txt("正在查看", "Viewing")}: {[filter !== "all" ? categoryLabel(filter, locale) : "", tagFilter !== "all" ? tagLabel(tagFilter, locale) : ""].filter(Boolean).join(" · ")}</p> : null}
               </section>
 
               <div className="library-search"><KeyboardInput aria-label={txt("搜索存根", "Search stubs")} placeholder={txt("搜索标题、地点或标签…", "Search title, place or tag…")} value={search} onChange={(event) => setSearch(event.target.value)} onBlur={() => keyboard.hide()} />{search ? <button type="button" aria-label={txt("清空搜索", "Clear search")} onClick={() => setSearch("")}><Cross2Icon /></button> : null}<button type="button" className="text-action" onClick={() => setTagManagerOpen(true)}>{txt("标签管理", "Manage tags")}</button></div>
-              <p className="library-caption">{txt(`${userRecords.length} 张个人收藏 · 另有 ${seedRecords.length} 张示例供体验`, `${userRecords.length} personal stubs · ${seedRecords.length} examples to explore`)}</p>
+              <p className="library-caption">{txt(`${userRecords.length} 张个人收藏 · 另有 ${sampleRecordCount} 张示例供体验`, `${userRecords.length} personal stubs · ${sampleRecordCount} examples to explore`)}</p>
               {loading ? (
                 <section className="loading-paper"><span />{txt("正在打开你的存根盒…", "Opening your stub box…")}</section>
               ) : visibleRecords.length ? (
                 <section className="stub-timeline" aria-label={txt("我的存根", "My stubs")}>
                   {visibleRecords.map((record, index) => (
-                    <article className={index === 0 ? "stub-entry featured-entry" : "stub-entry compact-entry"} key={record.id}>
+                    <article className={index === 0 ? "stub-entry featured-entry" : "stub-entry"} key={record.id}>
                       <button className="ticket-button" type="button" onClick={() => openDetail(record.id, "home")} aria-label={`${txt("查看", "View")} ${recordTitle(record, locale)}`}>
-                        <img className="ticket-image" src={mediaUrl(record.primaryMediaId)} alt={recordTitle(record, locale)} draggable={false} />
+                        <span className="ticket-preview">
+                          <img className="ticket-image" src={mediaUrl(record.primaryMediaId)} alt="" draggable={false} />
+                        </span>
+                        <span className="ticket-caption">
+                          <span>{categoryLabel(record.category, locale)}</span>
+                          <strong>{recordTitle(record, locale)}</strong>
+                          <ChevronRightIcon />
+                        </span>
                       </button>
-                      {index === 0 ? (
+                      {index === 0 && (
                         <div className="memory-note">
                           <p>{recordNote(record, locale) || txt("这一张，也替你记住了那一天。", "This one remembers the day for you.")}</p>
                           <time dateTime={record.occurredOn}>— {formatDate(record.occurredOn, locale)}</time>
@@ -1657,12 +1627,6 @@ export default function Prototype() {
                             {record.tags.slice(0, 3).map((tag) => <span key={tag}>{tagLabel(tag, locale)}</span>)}
                           </div>
                         </div>
-                      ) : (
-                        <button className="compact-caption" type="button" onClick={() => openDetail(record.id, "home")}>
-                          <span>{categoryLabel(record.category, locale)}</span>
-                          <strong>{recordTitle(record, locale)}</strong>
-                          <ChevronRightIcon />
-                        </button>
                       )}
                     </article>
                   ))}
@@ -1697,23 +1661,23 @@ export default function Prototype() {
               {tripMode === "map" ? (
                 <section className="map-experience">
                   <div className="map-canvas">
-                    <img src="/stub-assets/trip-map-hokkaido.png" alt={txt("北海道旅行路线地图", "Hokkaido journey map")} draggable={false} />
-                    <button className="map-label map-label-otaru" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>{txt("小樽", "Otaru")}</button>
-                    <button className="map-label map-label-sapporo active" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>{txt("札幌", "Sapporo")}</button>
-                    <button className="map-label map-label-asahikawa" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>{txt("旭川", "Asahikawa")}</button>
-                    <button className="map-label map-label-chitose" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>{txt("新千岁", "CTS")}</button>
+                    <div className="tokyo-route" aria-label={txt("旅行路线示意", "Journey route diagram")}>
+                      <button className="map-label active" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>{txt("东京", "Tokyo")}</button>
+                      <button className="map-label" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>{txt("镰仓", "Kamakura")}</button>
+                      <button className="map-label" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>{txt("横滨", "Yokohama")}</button>
+                    </div>
                     <button className="map-chapter-card" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>
-                      <span><DrawingPinIcon />{txt("札幌 · 第 4 日", "Sapporo · Day 4")}</span>
-                      <strong>{txt("雨停以后，沿着狸小路慢慢走。", "After the rain, we wandered through Tanukikoji.")}</strong>
-                      <small><ArchiveIcon /> {selectedTripRecords.length} {txt("枚存根", "stubs")}</small>
+                      <span><DrawingPinIcon />{txt("镰仓 · 第 3 日", "Kamakura · Day 3")}</span>
+                      <strong>{txt("一张粉色车票，从藤泽到镰仓。", "A pink rail pass from Fujisawa to Kamakura.")}</strong>
+                      <small><ArchiveIcon /> {seedTripCount} {txt("枚存根", "stubs")}</small>
                     </button>
                   </div>
                   <button className="trip-cover-card" type="button" onClick={() => { setSelectedTripId(seedTrip.id); navigate("tripBook"); }}>
-                    <img src="/stub-assets/trip-map-hokkaido.png" alt="" draggable={false} />
+                    <img className="tokyo-cover" src={tokyoCoverUrl} alt="" draggable={false} />
                     <span className="trip-cover-copy">
-                      <small>HOKKAIDO · SUMMER 2026</small>
+                      <small>TOKYO · JANUARY 2026</small>
                       <strong>{tripTitle(seedTrip, locale)}</strong>
-                      <em>{locale === "en" && seedTrip.routeEn ? seedTrip.routeEn : seedTrip.route} · 8 {txt("天", "days")} · {selectedTripRecords.length} {txt("枚存根", "stubs")}</em>
+                      <em>{locale === "en" && seedTrip.routeEn ? seedTrip.routeEn : seedTrip.route} · 6 {txt("天", "days")} · {seedTripCount} {txt("枚存根", "stubs")}</em>
                       <b>{txt("打开旅册", "Open book")}<ChevronRightIcon /></b>
                     </span>
                   </button>
@@ -1798,7 +1762,7 @@ export default function Prototype() {
                 </div>
                 <button className="text-action" type="button" onClick={() => setTagManagerOpen(true)}><ArchiveIcon />{txt("标签管理", "Manage tags")}</button>
               </div>
-              <p className="library-caption">{resolvedReviewSource === "sample" ? txt("正在浏览 4 张示例存根，体验回顾的样子；不计入个人收藏。", "Explore four example stubs. These are separate from your collection.") : txt("这里的每一张，都是你亲手留下的。", "Every stub here is one you chose to keep.")}</p>
+              <p className="library-caption">{resolvedReviewSource === "sample" ? txt(`正在浏览 ${sampleRecordCount} 张示例存根，不计入个人收藏。`, `Explore ${sampleRecordCount} example stubs, separate from your collection.`) : txt("这里的每一张，都是你亲手留下的。", "Every stub here is one you chose to keep.")}</p>
               {loading ? <section className="loading-paper"><span />{txt("正在整理你的回顾…", "Putting together your review…")}</section> : !reviewRecords.length ? (
                 <section className="empty-state review-empty"><ArchiveIcon width={32} height={32} /><h2>{txt("下一段回忆，从一张存根开始。", "Your next memory starts with a stub.")}</h2><p>{txt("拍下或上传一张票据，保存后就能在这里按时间、分类和标签重温。", "Upload a ticket to revisit it by date, category and tags.")}</p><button type="button" onClick={() => navigate("import")}>{txt("留下一张", "Add a stub")}</button><button type="button" className="text-action" onClick={() => setReviewSource("sample")}>{txt("先看看示例回顾", "Explore an example first")}</button></section>
               ) : <>
@@ -1956,8 +1920,10 @@ export default function Prototype() {
           <main className="subpage trip-book-page" data-testid="trip-book-screen">
             <ScreenHeader title={txt("一本旅册", "Trip book")} onBack={() => navigateMain("trips")} />
             <section className="trip-book-cover">
-              <img src="/stub-assets/trip-map-hokkaido.png" alt="" draggable={false} />
-              <div><small>STUB · TRIP BOOK</small><h1>{tripTitle(selectedTrip, locale)}</h1><p>{locale === "en" && selectedTrip.routeEn ? selectedTrip.routeEn : selectedTrip.route}</p><time>{formatDate(selectedTrip.startDate, locale)}—{formatDate(selectedTrip.endDate, locale)}</time><blockquote>{selectedTrip.note || txt("把散落在路上的纸片，装订成一次旅行。", "Bind the paper left along the way into one journey.")}</blockquote></div>
+              {selectedTrip.id === seedTrip.id && (
+                <img className="tokyo-cover" src={tokyoCoverUrl} alt={txt("江之电一日券", "Enoden One-Day Pass")} draggable={false} />
+              )}
+              <div><small>STUB · TRIP BOOK</small><h1>{tripTitle(selectedTrip, locale)}</h1><p>{locale === "en" && selectedTrip.routeEn ? selectedTrip.routeEn : selectedTrip.route}</p><time>{formatDate(selectedTrip.startDate, locale)}—{formatDate(selectedTrip.endDate, locale)}</time><blockquote>{(locale === "en" && selectedTrip.noteEn ? selectedTrip.noteEn : selectedTrip.note) || txt("把散落在路上的纸片，装订成一次旅行。", "Bind the paper left along the way into one journey.")}</blockquote></div>
             </section>
             {selectedTripRecords.length ? (
               <section className="book-pages">

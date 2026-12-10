@@ -88,8 +88,8 @@ test("stores system tags as stable ids while localizing their labels", () => {
   }
   assert.match(source, /function tagLabel\(tag: string, locale: Locale\)/);
   assert.match(source, /tag\.startsWith\("custom:"\)/);
-  assert.match(source, /txt\("小樽", "Otaru"\)/);
-  assert.match(source, /txt\("札幌", "Sapporo"\)/);
+  assert.match(source, /txt\("镰仓", "Kamakura"\)/);
+  assert.match(source, /txt\("东京", "Tokyo"\)/);
 });
 
 test("lets migrated user stubs be edited without guessing an unknown travel subtype", () => {
@@ -108,11 +108,11 @@ test("filters the home timeline and wall with stable personal tag ids", () => {
   assert.match(source, /类型和标签可以组合筛选/);
 });
 
-test("bundles the generated travel, poster and memory-photo assets", async () => {
+test("bundles the Tokyo scans, matchable poster and airline marks", async () => {
   const assets = [
-    "../public/stub-assets/trip-map-hokkaido.png",
     "../public/stub-assets/movie-poster-pentagram.jpg",
-    "../public/stub-assets/hokkaido-ramen.jpg",
+    ...["cx520", "city-view", "enoden", "kin-sushi", "second-street", "kiddy-land", "museum", "cx527"]
+      .map((name) => `../public/stub-assets/tokyo/${name}.jpg`),
   ];
   for (const asset of assets) {
     const info = await stat(new URL(asset, import.meta.url));
