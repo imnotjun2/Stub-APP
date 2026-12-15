@@ -41,7 +41,7 @@ type MainTab = "home" | "trips" | "wall" | "profile";
 type Page = MainTab | "import" | "review" | "detail" | "tripBook";
 type Locale = "zh" | "en";
 type ThemeSetting = "system" | "light" | "dark";
-type CategoryId = "movie" | "flight" | "train" | "travel" | "exhibition" | "food" | "shopping" | "other";
+type CategoryId = "movie" | "show" | "flight" | "train" | "travel" | "exhibition" | "food" | "shopping" | "other";
 type TravelSubtype = "flight" | "train" | "unknown";
 type MediaRole = "ticket" | "memory-photo" | "poster" | "trip-cover";
 
@@ -215,7 +215,7 @@ const MIGRATION_KEY = "migration.stub-v1.complete";
 const THEME_KEY = "stub-demo-theme-v2";
 const LOCALE_KEY = "stub-demo-locale-v2";
 
-const categoryIds: CategoryId[] = ["movie", "flight", "train", "food", "exhibition", "shopping", "other", "travel"];
+const categoryIds: CategoryId[] = ["movie", "show", "flight", "train", "food", "exhibition", "shopping", "other", "travel"];
 const movieFormats = ["imax", "dolby-cinema", "cinity", "4dx"];
 const suggestedTags = [
   { id: "tag.premiere", zh: "首映", en: "Premiere" },
@@ -224,6 +224,9 @@ const suggestedTags = [
   { id: "tag.rainy-day", zh: "雨天", en: "Rainy day" },
   { id: "tag.rewatch", zh: "值得重温", en: "Rewatch" },
   { id: "tag.delicious", zh: "好吃", en: "Delicious" },
+  { id: "tag.4k-restoration", zh: "4K 修复", en: "4K restoration" },
+  { id: "tag.concert", zh: "演唱会", en: "Concert" },
+  { id: "tag.k-pop", zh: "K-pop", en: "K-pop" },
 ] as const;
 
 const localPosterCandidates = [
@@ -417,6 +420,64 @@ seedMedia.push(...tokyoRecords.map<MediaAsset>((record, index) => ({
   source: "bundled",
   url: `/stub-assets/tokyo/${tokyoTickets[index].photo}.jpg`,
   createdAt: record.createdAt,
+})));
+
+// The redacted scans are read-only examples, not fixtures written to IndexedDB.
+const screeningTickets: Array<Pick<StubRecord, "title" | "titleEn" | "occurredOn" | "category" | "details" | "note" | "noteEn" | "tags"> & {
+  photo: string;
+  aliases: readonly string[];
+}> = [
+  {
+    photo: "odyssey", category: "movie", occurredOn: "2026-08-15",
+    title: "奥德赛", titleEn: "The Odyssey",
+    aliases: ["奧德賽", "CGV 上海白玉兰广场", "CGV Shanghai White Magnolia Plaza"],
+    tags: [],
+    details: { kind: "movie", filmTitle: "奥德赛", cinema: "CGV上海白玉兰广场", hall: "", seat: "", formatIds: ["imax"] },
+    note: "在 CGV上海白玉兰广场，用 IMAX 看奥德赛的归途。",
+    noteEn: "The Odyssey’s homeward journey, in IMAX at CGV Shanghai White Magnolia Plaza.",
+  },
+  {
+    photo: "project-hail-mary", category: "movie", occurredOn: "2026-03-31",
+    title: "挽救计划", titleEn: "Project Hail Mary",
+    aliases: ["挽救計畫", "挽救計劃", "杜比視界", "Dolby Vision", "Shenzhen MixC"],
+    tags: [],
+    details: { kind: "movie", filmTitle: "挽救计划", cinema: "深圳万象城", hall: "杜比影院", seat: "", formatIds: ["dolby-cinema"] },
+    note: "深圳万象城 · 杜比影院。票面印着「杜比视界」。",
+    noteEn: "Dolby Cinema at Shenzhen MixC. The ticket reads “Dolby Vision”.",
+  },
+  {
+    photo: "perfect-blue", category: "movie", occurredOn: "2026-03-01",
+    title: "蓝色恐怖", titleEn: "Perfect Blue",
+    aliases: ["藍色恐怖", "4K修复", "4K修復", "香港", "Hong Kong"],
+    tags: ["tag.4k-restoration"],
+    details: { kind: "movie", filmTitle: "蓝色恐怖", cinema: "K11 Art House", hall: "", seat: "", formatIds: [] },
+    note: "在 K11 Art House 看的 4K 修复版。",
+    noteEn: "The 4K restoration at K11 Art House.",
+  },
+  {
+    photo: "aespa", category: "show", occurredOn: "2026-02-07",
+    title: "aespa · SYNK aeXIS LINE", titleEn: "aespa · SYNK aeXIS LINE",
+    aliases: ["SYNK : aeXIS LINE", "SYNK aeXIS LINE", "亞洲國際博覽館", "演出", "演唱會", "香港", "Hong Kong", "Kpop"],
+    tags: ["tag.concert", "tag.k-pop"],
+    details: { kind: "generic", location: "香港 · 亚洲国际博览馆" },
+    note: "在香港亚洲国际博览馆留下的一张演唱会票根。",
+    noteEn: "A concert ticket from AsiaWorld-Expo, Hong Kong.",
+  },
+];
+
+const screeningRecords = screeningTickets.map<StubRecord>(({ photo, aliases: _aliases, ...ticket }) => {
+  const timestamp = `${ticket.occurredOn}T00:00:00.000Z`;
+  return {
+    ...ticket, id: `seed-screening-${photo}`, schemaVersion: 2, source: "sample",
+    primaryMediaId: `media-screening-${photo}`, attachmentIds: [],
+    createdAt: timestamp, updatedAt: timestamp,
+  };
+});
+
+const screeningAliases = new Map(screeningTickets.map(({ photo, aliases }) => [`seed-screening-${photo}`, aliases]));
+seedMedia.push(...screeningTickets.map<MediaAsset>(({ photo, occurredOn }) => ({
+  id: `media-screening-${photo}`, role: "ticket", source: "bundled",
+  url: `/ios/assets/${photo}.jpg`, createdAt: `${occurredOn}T00:00:00.000Z`,
 })));
 
 const seedTripItems = tokyoRecords.map<TripItem>((record, index) => ({
@@ -694,6 +755,7 @@ function formatDate(date: string, locale: Locale) {
 function categoryLabel(category: CategoryId, locale: Locale) {
   const labels: Record<CategoryId, [string, string]> = {
     movie: ["电影票", "Movie ticket"],
+    show: ["演出票", "Show ticket"],
     flight: ["登机牌", "Boarding pass"],
     train: ["车票", "Train ticket"],
     travel: ["待确认交通票", "Unsorted transport"],
@@ -884,6 +946,10 @@ function FlightCard({ details, locale }: { details: FlightDetails; locale: Local
   );
 }
 
+// /ios embeds this same app on the same origin, including its IndexedDB.
+const iosPresentation = typeof window !== "undefined"
+  && new URLSearchParams(window.location.search).get("presentation") === "ios";
+
 function BottomNav({
   active,
   locale,
@@ -917,6 +983,12 @@ function BottomNav({
           {item.icon}<span>{locale === "zh" ? item.zh : item.en}</span>
         </button>
       ))}
+      {!iosPresentation && (
+        <a className="ios-demo-entry" href="/ios" data-testid="ios-demo-entry">
+          <MobileIcon width={19} height={19} aria-hidden="true" />
+          <span>{locale === "zh" ? "手机版体验" : "iOS demo"}</span>
+        </a>
+      )}
     </nav>
   );
 }
@@ -977,7 +1049,7 @@ export default function Prototype() {
   const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
 
   const allRecords = useMemo(() => {
-    const records = new Map(tokyoRecords.map((record) => [record.id, record]));
+    const records = new Map([...tokyoRecords, ...screeningRecords].map((record) => [record.id, record]));
     userRecords.forEach((record) => records.set(record.id, record));
     return [...records.values()].map(normalizeRecord).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
   }, [userRecords]);
@@ -997,7 +1069,13 @@ export default function Prototype() {
   ], [userTrips, hasLegacyTrip]);
   const availableTags = useMemo(() => [...new Set(allRecords.flatMap((record) => record.tags))], [allRecords]);
   const tagLibrary = useMemo(() => [...new Set([...suggestedTags.map((tag) => tag.id), ...movieFormats.map((id) => `format:${id}`), ...customTags, ...availableTags])], [customTags, availableTags]);
-  const matchesSearch = (record: StubRecord) => [recordTitle(record, locale), recordNote(record, locale), categoryLabel(record.category, locale), record.occurredOn, ...record.tags.map((tag) => tagLabel(tag, locale)), ...Object.values(record.details).filter((value) => typeof value === "string")].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
+  const matchesSearch = (record: StubRecord) => [
+    record.title, record.titleEn, record.note, record.noteEn,
+    categoryLabel(record.category, "zh"), categoryLabel(record.category, "en"), record.occurredOn,
+    ...record.tags.flatMap((tag) => [tagLabel(tag, "zh"), tagLabel(tag, "en")]),
+    ...Object.values(record.details).filter((value) => typeof value === "string"),
+    ...(screeningAliases.get(record.id) ?? []),
+  ].join(" ").normalize("NFKC").toLocaleLowerCase().includes(search.trim().normalize("NFKC").toLocaleLowerCase());
   const visibleRecords = useMemo(
     () => allRecords.filter((record) => (filter === "all" || record.category === filter) && (tagFilter === "all" || record.tags.includes(tagFilter)) && matchesSearch(record)),
     [allRecords, filter, tagFilter, search, locale],
@@ -1567,7 +1645,6 @@ export default function Prototype() {
         <p className="brand-cn">{txt("生活存根", "LIFE ARCHIVE")}</p>
       </div>
       <div className="header-tools">
-        <a className="icon-button" href="/ios" aria-label={txt("打开 iOS 演示", "Open iOS demo")} title={txt("iOS 演示", "iOS demo")} style={{ textDecoration: "none" }}><MobileIcon width={20} height={20} aria-hidden="true" /></a>
         <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
           {locale === "zh" ? "EN" : "中"}
         </button>
@@ -1588,7 +1665,7 @@ export default function Prototype() {
   ];
 
   return (
-    <div className="stub-app" data-theme={resolvedTheme} lang={locale === "zh" ? "zh-CN" : "en"}>
+    <div className="stub-app" data-ios-preview={iosPresentation} data-theme={resolvedTheme} lang={locale === "zh" ? "zh-CN" : "en"}>
       {page === "home" ? (
         <>
           <MobileScroll key="home" className="app-screen stub-scroll">
@@ -1743,7 +1820,6 @@ export default function Prototype() {
                   <p className="brand-cn">{txt("生活存根", "LIFE ARCHIVE")}</p>
                 </div>
                 <div className="header-tools">
-        <a className="icon-button" href="/ios" aria-label={txt("打开 iOS 演示", "Open iOS demo")} title={txt("iOS 演示", "iOS demo")} style={{ textDecoration: "none" }}><MobileIcon width={20} height={20} aria-hidden="true" /></a>
                   <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
                     {locale === "zh" ? "EN" : "中"}
                   </button>
