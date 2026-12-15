@@ -3,5 +3,6 @@
   "framework": "vite",
   "installCommand": "cd prototype && npm ci",
   "buildCommand": "cd prototype && npm ci && npm run build",
-  "outputDirectory": "prototype/dist/client"
+  "outputDirectory": "prototype/dist/client",
+  "rewrites": [{"source": "/ios", "destination": "/ios/index.html"}]
 }
