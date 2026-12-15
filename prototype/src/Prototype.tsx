@@ -17,6 +17,7 @@ import {
   LockClosedIcon,
   MagicWandIcon,
   MixerHorizontalIcon,
+  MobileIcon,
   MoonIcon,
   PaperPlaneIcon,
   Pencil2Icon,
@@ -1566,7 +1567,7 @@ export default function Prototype() {
         <p className="brand-cn">{txt("生活存根", "LIFE ARCHIVE")}</p>
       </div>
       <div className="header-tools">
-        <a className="icon-button" href="https://stub-ios-screening-room.yuzijun0818.chatgpt.site" target="_blank" rel="noopener noreferrer" aria-label={txt("打开 iOS 演示", "Open iOS demo")} title={txt("iOS 演示", "iOS demo")} style={{ textDecoration: "none" }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3" /><path d="M10 5.5h4m-4 13h4" /></svg></a>
+        <a className="icon-button" href="https://stub-ios-screening-room.yuzijun0818.chatgpt.site" target="_blank" rel="noopener noreferrer" aria-label={txt("打开 iOS 演示", "Open iOS demo")} title={txt("iOS 演示", "iOS demo")} style={{ textDecoration: "none" }}><MobileIcon width={20} height={20} aria-hidden="true" /></a>
         <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
           {locale === "zh" ? "EN" : "中"}
         </button>
@@ -1742,7 +1743,7 @@ export default function Prototype() {
                   <p className="brand-cn">{txt("生活存根", "LIFE ARCHIVE")}</p>
                 </div>
                 <div className="header-tools">
-        <a className="icon-button" href="https://stub-ios-screening-room.yuzijun0818.chatgpt.site" target="_blank" rel="noopener noreferrer" aria-label={txt("打开 iOS 演示", "Open iOS demo")} title={txt("iOS 演示", "iOS demo")} style={{ textDecoration: "none" }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3" /><path d="M10 5.5h4m-4 13h4" /></svg></a>
+        <a className="icon-button" href="https://stub-ios-screening-room.yuzijun0818.chatgpt.site" target="_blank" rel="noopener noreferrer" aria-label={txt("打开 iOS 演示", "Open iOS demo")} title={txt("iOS 演示", "iOS demo")} style={{ textDecoration: "none" }}><MobileIcon width={20} height={20} aria-hidden="true" /></a>
                   <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
                     {locale === "zh" ? "EN" : "中"}
                   </button>
