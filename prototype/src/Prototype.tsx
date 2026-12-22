@@ -2101,6 +2101,7 @@ export default function Prototype() {
         <p className="brand-cn">{txt("生活存根", "LIFE ARCHIVE")}</p>
       </div>
       <div className="header-tools">
+        {!iosPresentation && <a className="mobile-demo-link" href="/ios">{txt("手机版体验", "iOS demo")}</a>}
         <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
           {locale === "zh" ? "EN" : "中"}
         </button>
@@ -2290,6 +2291,7 @@ export default function Prototype() {
                   <p className="brand-cn">{txt("生活存根", "LIFE ARCHIVE")}</p>
                 </div>
                 <div className="header-tools">
+                  {!iosPresentation && <a className="mobile-demo-link" href="/ios">{txt("手机版体验", "iOS demo")}</a>}
                   <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
                     {locale === "zh" ? "EN" : "中"}
                   </button>

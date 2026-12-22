@@ -3491,14 +3491,17 @@ button:disabled { cursor: default; opacity: .5; }
   .web-screen [data-ios-preview="false"] .nav-add { height: 44px; }
   .web-screen [data-ios-preview="false"] .nav-rail-brand { margin-bottom: 9px; }
 }
+.mobile-demo-link { display: none; }
 @media (max-width: 959px) {
-  .web-screen .ios-demo-entry {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 8px);
-    padding-inline: 12px;
-  }
-  .web-screen [data-ios-preview="false"] :is(.stub-home, .trip-home, .wall-page, .profile-page) {
-    padding-bottom: 166px;
+  .web-screen .ios-demo-entry { display: none; }
+  .web-screen .mobile-demo-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--stub-brand-ink);
+    text-decoration: none;
+    white-space: nowrap;
   }
 }
