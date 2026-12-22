@@ -3477,6 +3477,7 @@ button:disabled { cursor: default; opacity: .5; }
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  .web-screen [data-ios-preview="false"] .nav-rail-brand { grid-row: 1; }
   .web-screen .ios-demo-entry { grid-row: 8; }
 }
 @media (min-width: 960px) and (max-height: 520px) {
