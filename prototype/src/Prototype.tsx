@@ -20,6 +20,7 @@ import {
   MixerHorizontalIcon,
   MobileIcon,
   MoonIcon,
+  DesktopIcon,
   PaperPlaneIcon,
   Pencil2Icon,
   PersonIcon,
@@ -1418,7 +1419,8 @@ export default function Prototype() {
   const [locale, setLocale] = useState<Locale>(() => (window.localStorage.getItem(LOCALE_KEY) === "en" ? "en" : "zh"));
   const [theme, setTheme] = useState<ThemeSetting>(() => {
     const stored = window.localStorage.getItem(THEME_KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
+    // Older builds wrote "system" even when the user never chose a theme.
+    return stored === "auto" ? "system" : stored === "dark" ? "dark" : "light";
   });
   const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
 
@@ -1553,7 +1555,7 @@ export default function Prototype() {
   }, []);
 
   useEffect(() => {
-    window.localStorage.setItem(THEME_KEY, theme);
+    window.localStorage.setItem(THEME_KEY, theme === "system" ? "auto" : theme);
   }, [theme]);
 
   useEffect(() => {
@@ -1564,6 +1566,9 @@ export default function Prototype() {
   useEffect(() => {
     document.documentElement.dataset.stubTheme = resolvedTheme;
     document.documentElement.style.colorScheme = resolvedTheme;
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(meta => {
+      meta.content = resolvedTheme === "dark" ? "#171511" : "#f6f1e7";
+    });
   }, [resolvedTheme]);
 
   useEffect(() => {
@@ -2094,6 +2099,18 @@ export default function Prototype() {
     setToast(txt("资料索引已导出", "Archive index exported"));
   };
 
+  const renderThemeSwitch = () => (
+    <label className="icon-button theme-switch" title={txt("切换外观", "Change appearance")}>
+      {themeOptions.find(option => option.id === theme)?.icon}
+      <select aria-label={txt("外观模式", "Appearance")} value={theme}
+        onChange={event => setTheme(event.target.value as ThemeSetting)}>
+        {themeOptions.map(option => (
+          <option key={option.id} value={option.id}>{locale === "zh" ? option.zh : option.en}</option>
+        ))}
+      </select>
+    </label>
+  );
+
   const renderBrandHeader = (showFilter = true) => (
     <header className="brand-header">
       <div>
@@ -2102,6 +2119,7 @@ export default function Prototype() {
       </div>
       <div className="header-tools">
         {!iosPresentation && <a className="mobile-demo-link" href="/ios">{txt("手机版体验", "iOS demo")}</a>}
+        {renderThemeSwitch()}
         <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
           {locale === "zh" ? "EN" : "中"}
         </button>
@@ -2115,9 +2133,9 @@ export default function Prototype() {
   );
 
   const themeOptions: Array<{ id: ThemeSetting; zh: string; en: string; icon: React.ReactNode }> = [
-    { id: "system", zh: "跟随系统", en: "System", icon: <MixerHorizontalIcon /> },
     { id: "light", zh: "浅色", en: "Light", icon: <SunIcon /> },
     { id: "dark", zh: "深色", en: "Dark", icon: <MoonIcon /> },
+    { id: "system", zh: "跟随系统", en: "System", icon: <DesktopIcon /> },
   ];
 
   return (
@@ -2292,6 +2310,7 @@ export default function Prototype() {
                 </div>
                 <div className="header-tools">
                   {!iosPresentation && <a className="mobile-demo-link" href="/ios">{txt("手机版体验", "iOS demo")}</a>}
+                  {renderThemeSwitch()}
                   <button className="mini-language" type="button" onClick={() => setLocale((value) => (value === "zh" ? "en" : "zh"))} aria-label={txt("切换英文", "Switch to Chinese")} aria-pressed={locale === "en"}>
                     {locale === "zh" ? "EN" : "中"}
                   </button>
