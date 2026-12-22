@@ -34,7 +34,7 @@ test("models one canonical stub with referenced trip placements", () => {
   assert.match(source, /type StubRecord = \{/);
   assert.match(source, /type TripItem = \{[\s\S]*tripId: string;[\s\S]*stubId: string;/);
   assert.match(source, /allTripItems[\s\S]*item\.stubId === selectedRecord\.id/);
-  assert.match(source, /首页、墙和旅册引用的是同一份资料/);
+  assert.match(source, /record: allRecords\.find\(\(record\) => record\.id === item\.stubId\)/);
 });
 
 test("includes requested categories, metadata, poster and photo fields", () => {
@@ -101,8 +101,8 @@ test("lets migrated user stubs be edited without guessing an unknown travel subt
 });
 
 test("filters the home timeline and wall with stable personal tag ids", () => {
-  assert.match(source, /const \[tagFilter, setTagFilter\]/);
-  assert.match(source, /const \[wallTagFilter, setWallTagFilter\]/);
+  assert.match(source, /const \[tagFilter, setTagFilter, homeTags\] = useCategoryTags\(allRecords, filter\)/);
+  assert.match(source, /const \[wallTagFilter, setWallTagFilter, wallTags\] = useCategoryTags\(allRecords, wallFilter\)/);
   assert.match(source, /record\.tags\.includes\(tagFilter\)/);
   assert.match(source, /record\.tags\.includes\(wallTagFilter\)/);
   assert.match(source, /类型和标签可以组合筛选/);
@@ -110,6 +110,7 @@ test("filters the home timeline and wall with stable personal tag ids", () => {
 
 test("bundles the Tokyo scans, matchable poster and airline marks", async () => {
   const assets = [
+    "../public/stub-assets/tokyo/enoden.png",
     "../public/stub-assets/movie-poster-pentagram.jpg",
     ...["cx520", "city-view", "enoden", "kin-sushi", "second-street", "kiddy-land", "museum", "cx527"]
       .map((name) => `../public/stub-assets/tokyo/${name}.jpg`),
@@ -118,7 +119,7 @@ test("bundles the Tokyo scans, matchable poster and airline marks", async () => 
     const info = await stat(new URL(asset, import.meta.url));
     assert.ok(info.size > 10_000, `${asset} should be a real raster asset`);
   }
-  for (const asset of ["airline-mu.png", "airline-ca.png", "airline-cz.png"]) {
+  for (const asset of ["airline-mu.png", "airline-ca.png", "airline-cz.png", "airline-qr.png", "airline-af.png", "airline-cx.png", "airline-jl.png"]) {
     const info = await stat(new URL(`../public/stub-assets/${asset}`, import.meta.url));
     assert.ok(info.size > 2_000, `${asset} should contain a non-placeholder airline mark`);
   }

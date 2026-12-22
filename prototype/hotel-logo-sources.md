@@ -1,0 +1,84 @@
+# 房卡品牌标志来源
+
+品牌标志用于识别房卡所属品牌，商标归各自权利人所有。网页通过 CSS 调整显示尺寸和单色效果。
+
+- [费尔蒙](https://group.accor.com/en/brands#Fairmont) · acfairmont.svg
+- [美爵](https://group.accor.com/en/brands#Grand%20Mercure) · acgrandmercure.svg
+- [宜必思](https://group.accor.com/en/brands#ibis) · acibis.svg
+- [宜必思尚品](https://group.accor.com/en/brands#ibis%20Styles) · acibisstyles.svg
+- [美居](https://group.accor.com/en/brands#Mercure) · acmercure.svg
+- [诺富特](https://group.accor.com/en/brands#Novotel) · acnovotel.svg
+- [铂尔曼](https://group.accor.com/en/brands#Pullman) · acpullman.svg
+- [莱佛士](https://group.accor.com/en/brands#Raffles) · acraffles.svg
+- [SLS](https://group.accor.com/en/brands#SLS) · acsls.svg
+- [SO/](https://group.accor.com/en/brands#SO%2F) · acso.svg
+- [索菲特](https://group.accor.com/en/brands#Sofitel) · acsofitel.svg
+- [瑞士酒店](https://group.accor.com/en/brands#Swiss%C3%B4tel) · acswisstel.svg
+- [A.T.House](https://east-qiniu.yaduo.com/website/xinzhusu_athouse_pc_logo@2x.png) · atour0.png
+- [萨和](https://front-image-qiniu.yaduo.com/v40/generic/activity/websahe_Logo-w4hXp3.png) · atour1.png
+- [亚朵 S](https://east-qiniu.yaduo.com/website/xinzhusu_s_pc_logo@2x.png) · atour2.png
+- [亚朵见野](https://front-image-qiniu.yaduo.com/v40/generic/brand/yaduojianye_Logo_qietu-P0o6wl.png) · atour3.png
+- [亚朵酒店](https://east-qiniu.yaduo.com/website/xinzhusu_atour_pc_logo@2x.png) · atour4.png
+- [亚朵 X](https://east-qiniu.yaduo.com/website/xinzhusu_x_pc_logo@2x.png) · atour5.png
+- [轻居](https://east-qiniu.yaduo.com/website/xinzhusu_light_pc_logo@2x.png) · atour6.png
+- [华尔道夫](https://stories-editor.hilton.com/wp-content/uploads/2024/01/BrandBarLogo_2_Line_Horz_Color_CMYK-2.png) · hi0.png
+- [康莱德](https://stories-editor.hilton.com/wp-content/uploads/2024/01/BrandBarLogo-03-2.png) · hi1.png
+- [希尔顿花园](https://stories-editor.hilton.com/wp-content/uploads/2024/01/BrandBarLogo-14-2.png) · hi15.png
+- [希尔顿欢朋](https://stories-editor.hilton.com/wp-content/uploads/2024/03/Hampton-by-Hilton_BrandBar2024.png) · hi17.png
+- [希尔顿惠庭](https://stories-editor.hilton.com/wp-content/uploads/2024/01/BrandBarLogo-18-2.png) · hi21.png
+- [嘉悦里](https://stories-editor.hilton.com/wp-content/uploads/2026/06/CANOPY-logo.png) · hi5.png
+- [希尔顿](https://stories-editor.hilton.com/wp-content/uploads/2024/12/Hilton_HHR_LOGO_Hilton-Blue_RGB.png) · hi6.png
+- [格芮精选](https://stories-editor.hilton.com/wp-content/uploads/2024/01/BrandBarLogo-07-2.png) · hi7.png
+- [希尔顿逸林](https://stories-editor.hilton.com/wp-content/uploads/2024/01/BrandBarLogo-08-2.png) · hi9.png
+- [汉庭](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/202603042202333ia7y7e2u4claya.png) · hw0.png
+- [全季大观](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/202603042206576snjyesrnbrlifx.png) · hw1.png
+- [桔子](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304220940znn24c8qwmh1ret.png) · hw10.png
+- [花间堂](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304221949nad8p82llnyglqz.png) · hw12.png
+- [城际](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304220807yelne2xtnl1z9f2.png) · hw14.png
+- [施柏阁](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304221825uvfifrghm5076oj.png) · hw16.png
+- [星程](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304220606h4y2rf7wcba54qx.png) · hw19.png
+- [全季](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304220856jnencyrqdsht3oj.png) · hw2.png
+- [海友](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304220519y2pdbzhz94v5bi1.png) · hw24.png
+- [漫心](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304221319h9v7texw25oyxb6.png) · hw26.png
+- [美仑](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/2026030422103352ugc2c1ogtznuv.png) · hw29.png
+- [禧玥](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/202603042219101dbn94bl5yrysqy.png) · hw4.png
+- [你好](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304220307vv83f6dsew1xdcc.png) · hw8.png
+- [桔子水晶](https://ows-cdn.huazhu.com/ows-nofficial/sys/other/2026/03/04/20260304220730wtohi7sf9j9iv7r.png) · hw9.png
+- [君悦](https://newsroom.hyatt.com/image/Grand-Hyatt-L010b-stk-R-color-CMYK+600pix.jpg) · hy11.jpg
+- [凯悦尚萃](https://newsroom.hyatt.com/image/Hyatt-Centric-L010b-stk-R-color-CMYK.jpg) · hy12.jpg
+- [凯悦嘉寓](https://newsroom.hyatt.com/image/Hh_L001b-ctr-R-navy-CMYK+600pix.jpg) · hy13.jpg
+- [凯悦嘉轩](https://newsroom.hyatt.com/image/HP-L001b-ctr-R-color-CMYK+%281%29.jpg) · hy15.jpg
+- [凯悦](https://newsroom.hyatt.com/image/HR-L001b-ctr-R-color-CMYK+%281%29.jpg) · hy16.jpg
+- [柏悦](https://newsroom.hyatt.com/image/PH-L001b-R-color-CMYK+%281%29.jpg) · hy24.jpg
+- [阿丽拉](https://newsroom.hyatt.com/image/ALI-L001b-ctr-R-granite-CMYK+600pix.jpg) · hy4.jpg
+- [安达仕](https://newsroom.hyatt.com/image/ANDZ-L002b-R-black-CMYK+600pix.jpg) · hy6.jpg
+- [凯悦嘉荟](https://newsroom.hyatt.com/image/CAP-L001b-hrz-R-gray-CMYK+600pix.jpg) · hy8.jpg
+- [六善](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/six-senses.svg) · ih0.svg
+- [丽晶](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/regent.svg) · ih1.svg
+- [皇冠假日](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/brand-crowne-plaza/crowne-plaza-grey.webp) · ih11.webp
+- [逸衡](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/even.svg) · ih12.svg
+- [智选假日](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/holiday-inn-ex.svg) · ih13.svg
+- [假日酒店](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/holiday-inn.svg) · ih14.svg
+- [洲际](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/intercontinental-grey-logo-img.png) · ih2.png
+- [金普顿](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/brand-kimpton/Kimpton-Logo2024-Grey-Registered.svg) · ih4.svg
+- [英迪格](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/indigo.svg) · ih5.svg
+- [voco](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/voco.svg) · ih7.svg
+- [华邑](https://www.ihgplc.com/~/media/Images/I/Ihg-Plc/images/brands/hualuxe.svg) · ih9.svg
+- [瑞吉](https://marriott.scene7.com/is/image/marriotts7prod/xr-mi-brand-page-xr-log39993-06516?wid=600&fmt=png-alpha) · m101.png
+- [JW 万豪](https://marriott.scene7.com/is/image/marriotts7prod/jw-mi-brand-page-jw-log61299-55896?wid=600&fmt=png-alpha) · m105.png
+- [豪华精选](https://marriott.scene7.com/is/image/marriotts7prod/lc-tlc-explore-our-brands-35853?wid=600&fmt=png-alpha) · m109.png
+- [艾迪逊](https://marriott.scene7.com/is/image/marriotts7prod/eb-mi-brand-page-eb-log90400-43574?wid=600&fmt=png-alpha) · m113.png
+- [W 酒店](https://marriott.scene7.com/is/image/marriotts7prod/wh-mi-brand-page-wh-log36654-65482?wid=600&fmt=png-alpha) · m117.png
+- [万豪](https://marriott.scene7.com/is/image/marriotts7prod/mc-mi-brand-page-mc-log17979-46832-9?wid=600&fmt=png-alpha) · m125.png
+- [喜来登](https://marriott.scene7.com/is/image/marriotts7prod/si-mi-brand-page-si-log44352-13910?wid=600&fmt=png-alpha) · m129.png
+- [威斯汀](https://marriott.scene7.com/is/image/marriotts7prod/wi-mi-brand-page-wi-log71095-24388?wid=600&fmt=png-alpha) · m141.png
+- [万怡](https://marriott.scene7.com/is/image/marriotts7prod/cy-mi-brand-page-cy-log42811-15443?wid=600&fmt=png-alpha) · m157.png
+- [万枫](https://marriott.scene7.com/is/image/marriotts7prod/fi-mi-brand-page-fi-log88001-79745?wid=600&fmt=png-alpha) · m169.png
+- [雅乐轩](https://marriott.scene7.com/is/image/marriotts7prod/al-mi-brand-page-al-log27768-68321?wid=600&fmt=png-alpha) · m181.png
+- [傲途格精选](https://marriott.scene7.com/is/image/marriotts7prod/ak-mi-brand-page-ak-log93477-40117?wid=600&fmt=png-alpha) · m232.png
+- [文华东方](https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/s2dkLRpczUs6cRzp54nd.svg) · mandarin.svg
+- [Moxy](https://marriott.scene7.com/is/image/marriotts7prod/ox-mi-brand-page-ox-log64332-07884?wid=600&fmt=png-alpha) · moxy2.png
+- [瑰丽](https://www.rosewoodhotels.com/content/dam/rosewoodhotels/icons/Wordmark.svg) · rosewood.svg
+- [丽思卡尔顿](https://marriott.scene7.com/is/image/marriotts7prod/rz-mi-brand-page-rz-log54882-28599?wid=600&fmt=png-alpha) · rz2.png
+- [The Standard](https://www.standardhotels.com/assets/logo-main-e18f903c72067e7fd49c290a02c0607f9495cac6fba53f3d2fad4c54a64873e1.svg) · std.svg
+- [逸扉](https://newsroom.hyatt.com/images/brandbar.svg) · urcove.svg
