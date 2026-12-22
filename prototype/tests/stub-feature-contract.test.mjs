@@ -132,3 +132,9 @@ test("shows verified bundled airline marks and falls back to an IATA-code badge"
   assert.match(source, /airlineLogo \? <img className="airline-logo"/);
   assert.match(source, /: <span className="airline-mark"/);
 });
+
+test("Tokyo trip map is shipped as a standalone SVG", async () => {
+  const svg = await readFile(new URL("../public/stub-assets/journey-sketch.svg", import.meta.url), "utf8");
+  assert.match(svg, /<svg\b[^>]*viewBox=/);
+  assert.doesNotMatch(svg, /strokeWidth|strokeDasharray/);
+});

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 205" preserveAspectRatio="none" aria-hidden="true">
+                        <path fill="#c7dbd8" d="M0 190 Q75 174 124 195 L145 205 H360 V80 L321 64 L275 90 L245 74 L232 91 L217 89 L199 122 L158 141 L172 174 L145 191 L82 165 L0 178Z"/>
+                        <path stroke="#fffaf0" stroke-width="6" fill="none" d="M-5 33L100 60L167 41L229 55L360 13M0 114L127 79L172 111L154 144L80 175M38 0L65 93L37 180M175 0L171 56L127 79L110 137L85 168"/>
+                        <path stroke="#ae5039" stroke-width="2" fill="none" stroke-dasharray="4 4" d="M228 53 Q49 32 83 158 Q126 154 159 109"/>
+                      </svg>
